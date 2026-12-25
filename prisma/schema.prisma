@@ -6,3 +6,74 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+/// An anonymous browser session. There are no accounts.
+model Session {
+  id        String     @id @default(uuid()) @db.Uuid
+  createdAt DateTime   @default(now())
+  tasks     Task[]
+  runs      AgentRun[]
+}
+
+enum TaskStatus {
+  pending
+  done
+  cancelled
+}
+
+model Task {
+  id         String     @id @default(uuid()) @db.Uuid
+  sessionId  String     @db.Uuid
+  session    Session    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  title      String
+  status     TaskStatus @default(pending)
+  /// Midnight IST when dueHasTime is false.
+  dueAt      DateTime?
+  dueHasTime Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([sessionId, status, dueAt])
+}
+
+enum RunStatus {
+  running
+  needs_answer
+  needs_approval
+  done
+  rejected
+  failed
+}
+
+/// One user message and everything the agent did with it. The id is also the LangGraph thread id.
+model AgentRun {
+  id        String       @id @default(uuid()) @db.Uuid
+  sessionId String       @db.Uuid
+  session   Session      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  input     String
+  status    RunStatus    @default(running)
+  plan      Json?
+  reply     String?
+  error     String?
+  llmCalls  Int          @default(0)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  results   ToolResult[]
+
+  @@index([sessionId, createdAt])
+  @@index([createdAt])
+}
+
+model ToolResult {
+  id        String   @id @default(uuid()) @db.Uuid
+  runId     String   @db.Uuid
+  run       AgentRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  tool      String
+  args      Json
+  ok        Boolean
+  result    Json?
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([runId])
+}

@@ -10,9 +10,14 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "eval": "tsx --conditions=react-server evals/run.ts",
-    "db:up": "docker compose up -d --wait"
+    "db:up": "docker compose up -d --wait",
+    "postinstall": "prisma generate",
+    "db:setup": "prisma migrate deploy && tsx --conditions=react-server scripts/setup-checkpointer.ts"
   },
   "dependencies": {
+    "@langchain/core": "^1.5.7",
+    "@langchain/langgraph": "^1.8.2",
+    "@langchain/langgraph-checkpoint-postgres": "^1.2.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "dotenv": "^18.0.10",

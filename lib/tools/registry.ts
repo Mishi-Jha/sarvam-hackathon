@@ -1,7 +1,12 @@
 import { z } from "zod";
+import { db } from "@/lib/db";
+import { dayRange, dueToDb } from "@/lib/dates/due";
 import { whenSchema } from "@/lib/dates/when";
 
-export type ToolContext = { sessionId: string; now: Date };
+export type ToolContext = { sessionId: string };
+
+/** A validated call whose date and target task have been worked out in code. */
+export type ResolvedCall<Args> = { args: Args; due: string | null; taskId: string | null };
 
 export type Tool<S extends z.ZodType = z.ZodType> = {
   name: string;
@@ -10,13 +15,15 @@ export type Tool<S extends z.ZodType = z.ZodType> = {
   requiresApproval: boolean;
   /** True when a past date makes sense, e.g. listing yesterday's tasks. */
   allowPast?: boolean;
-  execute: (args: z.infer<S>, context: ToolContext) => Promise<unknown>;
+  /** False until the tool is built. It is shown in the plan but never run. */
+  available: boolean;
+  execute: (call: ResolvedCall<z.infer<S>>, context: ToolContext) => Promise<unknown>;
 };
 
 const defineTool = <S extends z.ZodType>(tool: Tool<S>) => tool as unknown as Tool;
 
-const notBuilt = (phase: number) => async (): Promise<never> => {
-  throw new Error(`This tool is not implemented until Phase ${phase}.`);
+const notBuilt = async (): Promise<never> => {
+  throw new Error("This tool is not built yet.");
 };
 
 const taskRef = z.string().min(1).describe("Which existing task, in the user's words");
@@ -27,12 +34,14 @@ const tools: Tool[] = [
     description:
       "Add ONE new task. Call once per task. If the user gives a time, or asks to be reminded about something new, put it in 'when'; do not also call set_reminder.",
     schema: z.strictObject({
-      title: z.string().min(1).max(200).describe("Short action, in the user's own language and script"),
+      title: z.string().min(1).max(200).describe("Short action in the user's own language and script, without the time words: 'Friday se pehle form bharna hai' becomes 'form bharna'"),
       when: whenSchema.optional().describe("Only if the user said when"),
       repeats: z.boolean().optional().describe("true if they want it regularly: 'roz', 'har Monday'"),
     }),
     requiresApproval: true,
-    execute: notBuilt(1),
+    available: true,
+    execute: ({ args, due }, { sessionId }) =>
+      db().task.create({ data: { sessionId, title: args.title, ...dueToDb(due) } }),
   }),
   defineTool({
     name: "update_task",
@@ -47,7 +56,17 @@ const tools: Tool[] = [
       })
       .refine((a) => a.status || a.title || a.when, "Give at least one of status, title or when"),
     requiresApproval: true,
-    execute: notBuilt(1),
+    available: true,
+    execute: async ({ args, due, taskId }, { sessionId }) => {
+      if (!taskId) throw new Error("No matching task.");
+      // The sessionId filter stops one user from changing another user's task.
+      const { count } = await db().task.updateMany({
+        where: { id: taskId, sessionId },
+        data: { status: args.status, title: args.title, ...(args.when ? dueToDb(due) : {}) },
+      });
+      if (!count) throw new Error("The task no longer exists.");
+      return { taskId };
+    },
   }),
   defineTool({
     name: "list_tasks",
@@ -58,7 +77,17 @@ const tools: Tool[] = [
     }),
     requiresApproval: false,
     allowPast: true,
-    execute: notBuilt(1),
+    available: true,
+    execute: ({ args, due }, { sessionId }) =>
+      db().task.findMany({
+        where: {
+          sessionId,
+          status: args.status === "all" ? undefined : args.status,
+          dueAt: due ? dayRange(due) : undefined,
+        },
+        orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+        take: 50,
+      }),
   }),
   defineTool({
     name: "set_reminder",
@@ -66,7 +95,8 @@ const tools: Tool[] = [
       "Set or change the reminder time of a task that ALREADY exists. For something new, use create_task with 'when'.",
     schema: z.strictObject({ task: taskRef, when: whenSchema }),
     requiresApproval: true,
-    execute: notBuilt(2),
+    available: false,
+    execute: notBuilt,
   }),
   defineTool({
     name: "prepare_upi",
@@ -78,7 +108,8 @@ const tools: Tool[] = [
       note: z.string().max(80).optional(),
     }),
     requiresApproval: true,
-    execute: notBuilt(4),
+    available: false,
+    execute: notBuilt,
   }),
 ];
 
