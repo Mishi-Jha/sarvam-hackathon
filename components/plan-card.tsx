@@ -7,16 +7,17 @@ import type { PlanItemView } from "@/lib/runs/types";
 import { formatRupees } from "@/lib/upi/upi";
 import { CheckIcon } from "./icons";
 
-type Edit = { index: number; include: boolean; title?: string; due?: string | null };
+type Edit = { index: number; include: boolean; title?: string; due?: string | null; text?: string };
 export type PlanDecision = { approved: false } | { approved: true; edits: Edit[] };
 type Props = { plan: PlanItemView[]; message: string | null; now: number; busy: boolean; onDecide: (decision: PlanDecision) => void };
-type Draft = { include: boolean; title: string; date: string; time: string };
+type Draft = { include: boolean; title: string; text: string; date: string; time: string };
 
 const dueOf = (d: Draft) => (d.date ? (d.time ? `${d.date}T${d.time}` : d.date) : null);
 
 /** One line saying what will happen, including when the reminder comes. */
 function summary(item: PlanItemView, due: string | null, now: number): string {
   if (item.tool === "list_tasks") return "Show your list";
+  if (item.draft) return "";
   if (item.payment) return item.payment.note ? `Note: ${item.payment.note}` : "";
   const remindAt = reminderFor(due, item.deadline, new Date(now));
   if (item.tool === "set_reminder") return remindAt ? `Reminder: ${formatDue(remindAt, now)}` : "";
@@ -41,6 +42,7 @@ export function PlanCard({ plan, message, now, busy, onDecide }: Props) {
     plan.map((item) => ({
       include: true,
       title: item.title,
+      text: item.draft ?? "",
       date: item.due?.slice(0, 10) ?? "",
       time: item.due?.slice(11) ?? "",
     })),
@@ -49,7 +51,7 @@ export function PlanCard({ plan, message, now, busy, onDecide }: Props) {
     setDrafts((all) => all.map((d, i) => (i === index ? { ...d, ...patch } : d)));
 
   const chosen = drafts.filter((d) => d.include);
-  const invalid = !chosen.length || chosen.some((d) => !d.title.trim());
+  const invalid = !chosen.length || drafts.some((d, i) => d.include && (!d.title.trim() || (plan[i].draft && !d.text.trim())));
 
   function approve() {
     onDecide({
@@ -58,6 +60,7 @@ export function PlanCard({ plan, message, now, busy, onDecide }: Props) {
         index,
         include: d.include,
         ...(plan[index].tool === "create_task" && d.include ? { title: d.title.trim(), due: dueOf(d) } : {}),
+        ...(plan[index].draft && d.include ? { text: d.text.trim() } : {}),
       })),
     });
   }
@@ -69,7 +72,7 @@ export function PlanCard({ plan, message, now, busy, onDecide }: Props) {
       <ul className="mt-2">
         {plan.map((item, i) => {
           const draft = drafts[i];
-          const canEdit = item.tool === "create_task" && draft.include;
+          const canEdit = (item.tool === "create_task" || item.draft !== null) && draft.include;
           return (
             <li key={i} className="flex items-start gap-1 border-b border-line py-1.5 last:border-0">
               <button
@@ -85,7 +88,16 @@ export function PlanCard({ plan, message, now, busy, onDecide }: Props) {
                 </span>
               </button>
               <div className={`min-w-0 flex-1 py-2 ${draft.include ? "" : "opacity-50"}`}>
-                {editing === i && canEdit ? (
+                {item.draft !== null ? (
+                  <>
+                    <p className="text-lg font-semibold leading-snug [overflow-wrap:anywhere]">Message to {item.title}</p>
+                    {editing === i && canEdit ? (
+                      <textarea value={draft.text} maxLength={1000} rows={5} onChange={(e) => change(i, { text: e.target.value })} aria-label={`Message to ${item.title}`} className="field mt-2 w-full py-2" />
+                    ) : (
+                      <p className="mt-1 whitespace-pre-line rounded-2xl rounded-tr-md bg-lilac px-4 py-3 [overflow-wrap:anywhere]">{draft.text}</p>
+                    )}
+                  </>
+                ) : editing === i && canEdit ? (
                   <div className="flex flex-col gap-2">
                     <input value={draft.title} maxLength={200} onChange={(e) => change(i, { title: e.target.value })} aria-label="Task name" className="field w-full font-semibold" />
                     <div className="flex flex-wrap gap-2">
@@ -112,6 +124,7 @@ export function PlanCard({ plan, message, now, busy, onDecide }: Props) {
         })}
       </ul>
       {plan.some((item) => item.payment) && <p className="mt-3">Check the UPI ID. No money moves until you confirm in your UPI app.</p>}
+      {plan.some((item) => item.draft !== null) && <p className="mt-3">Change anything you like. Nothing is sent until you send it yourself.</p>}
       <div className="mt-4 flex gap-2">
         <button onClick={approve} disabled={busy || invalid} className="min-h-14 flex-1 rounded-full bg-ink text-lg font-bold text-white disabled:opacity-40">
           Yes, do it

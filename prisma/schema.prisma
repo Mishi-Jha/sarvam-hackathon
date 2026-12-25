@@ -18,6 +18,7 @@ model Session {
   voice       VoiceCall[]
   contacts    Contact[]
   payments    Payment[]
+  messages    Message[]
 }
 
 enum TaskStatus {
@@ -39,6 +40,7 @@ model Task {
   remindAt   DateTime?
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
+  messages   Message[]
 
   @@index([sessionId, status, dueAt])
 }
@@ -65,7 +67,7 @@ model AgentRun {
   llmCalls      Int          @default(0)
   /// Set when the message answers "what is stopping you?" about an ignored task.
   blockedTaskId String?      @db.Uuid
-  /// The reason the agent chose: boring, confused, no_time or other.
+  /// The reason the agent chose: boring, confused, no_time, scared or other.
   reason        String?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -142,6 +144,30 @@ model Payment {
   status      PaymentStatus @default(prepared)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+
+  @@index([sessionId, status])
+}
+
+enum MessageStatus {
+  prepared
+  opened
+  sent
+  cancelled
+}
+
+/// A message the user approved, to unblock a task. KaamAI never sends it; sent means the user said they did.
+model Message {
+  id        String        @id @default(uuid()) @db.Uuid
+  sessionId String        @db.Uuid
+  session   Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  taskId    String        @db.Uuid
+  task      Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  runId     String        @db.Uuid
+  to        String
+  text      String
+  status    MessageStatus @default(prepared)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
 
   @@index([sessionId, status])
 }

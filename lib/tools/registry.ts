@@ -14,12 +14,16 @@ export type Tool<S extends z.ZodType = z.ZodType> = {
   description: string;
   schema: S;
   requiresApproval: boolean;
+  /** True when only the app's own rules may use it, so the model is never offered it. */
+  internal?: boolean;
   /** True when a past date makes sense, e.g. listing yesterday's tasks. */
   allowPast?: boolean;
   execute: (call: ResolvedCall<z.infer<S>>, context: ToolContext) => Promise<unknown>;
 };
 
 const defineTool = <S extends z.ZodType>(tool: Tool<S>) => tool as unknown as Tool;
+
+export const MAX_MESSAGE = 1000;
 
 const taskRef = z.string().min(1).describe("Which existing task, in the user's words");
 
@@ -125,13 +129,24 @@ const tools: Tool[] = [
       });
     },
   }),
+  defineTool({
+    name: "draft_message",
+    description: "A message the user approved. The app never sends it; the user does, from their own messaging app.",
+    schema: z.strictObject({ to: z.string().min(1).max(60), text: z.string().min(1).max(MAX_MESSAGE) }),
+    requiresApproval: true,
+    internal: true,
+    execute: ({ args, taskId }, { sessionId, runId }) => {
+      if (!taskId) throw new Error("No matching task.");
+      return db().message.create({ data: { sessionId, runId, taskId, to: args.to, text: args.text } });
+    },
+  }),
 ];
 
 export const registry: ReadonlyMap<string, Tool> = new Map(tools.map((t) => [t.name, t]));
 
 /** Tool definitions in the shape the Sarvam chat API expects. */
 export function toolDefinitions() {
-  return tools.map((tool) => {
+  return tools.filter((tool) => !tool.internal).map((tool) => {
     const { $schema: _dialect, ...parameters } = z.toJSONSchema(tool.schema, { io: "input" });
     void _dialect;
     return {

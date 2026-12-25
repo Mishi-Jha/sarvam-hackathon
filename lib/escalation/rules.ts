@@ -14,9 +14,9 @@ export const TIMING = {
 export const askWhatIsBlocking = (title: string) => `You've been putting this off: ${title}. What's stopping you?`;
 
 /** Answers the user can tap instead of speaking. */
-export const QUICK_ANSWERS = ["It's boring", "I don't know where to start", "I have no time"];
+export const QUICK_ANSWERS = ["It's boring", "I have no time", "I don't know where to start", "I'm nervous about it"];
 
-export const REASONS = ["boring", "confused", "no_time", "other"] as const;
+export const REASONS = ["boring", "confused", "no_time", "scared", "other"] as const;
 export type Reason = (typeof REASONS)[number];
 
 type Rule = {
@@ -24,6 +24,8 @@ type Rule = {
   means: string;
   /** Tells the model what small task to suggest. Null means no small task. */
   smallStep: string | null;
+  /** True when a drafted message to someone can remove the block. It then replaces the small task. */
+  draftsMessage?: boolean;
   /** When the small task is due: minutes from now, or the next time the clock shows this. */
   start: { inMinutes: number } | { at: string };
   /** Asked once before suggesting anything. */
@@ -49,8 +51,15 @@ export const RULES: Record<Reason, Rule> = {
     start: { at: "21:00" },
     askFirst: null,
   },
+  scared: {
+    means: "They are nervous, shy, embarrassed or afraid of someone's reaction, such as asking for more time, admitting a delay or making an awkward call.",
+    smallStep: "Only if no message to anyone would help: one tiny, safe step. Example: 'Practise the first answer once'.",
+    draftsMessage: true,
+    start: { inMinutes: 5 },
+    askFirst: null,
+  },
   other: {
-    means: "Anything else, such as not feeling like it, fear, waiting for someone, or no clear reason. 'Pata nahi, bas aise hi' (don't know, just because) is this.",
+    means: "Anything else, such as not feeling like it, waiting for someone, or no clear reason. 'Pata nahi, bas aise hi' (don't know, just because) is this.",
     smallStep: null,
     start: { inMinutes: 5 },
     askFirst: { text: "That's okay. Is this still important to you?", options: ["Yes, move it to tomorrow", "No, drop it"] },

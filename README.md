@@ -28,10 +28,11 @@ designed to notice, ask what is blocking you, and change the task to fit the ans
 | Boring | The same task for just 5 minutes |
 | Confused | One tiny first step |
 | No time | A 10 minute version at 9 pm, or the time you name |
+| Nervous | A drafted message to the person. You edit it, approve it and send it from your own app |
 | Other | Asks if it still matters, then moves it or drops it |
 
 Nothing changes until you approve. The original task stays on the list with a later reminder, so finishing
-the small step does not hide the real work. The timing and all four rules are in one file:
+the small step does not hide the real work. The timing and all five rules are in one file:
 [lib/escalation/rules.ts](lib/escalation/rules.ts).
 
 **See it in a minute:** add a task for tomorrow, turn on Demo mode in Settings, tap "Next reminder", then

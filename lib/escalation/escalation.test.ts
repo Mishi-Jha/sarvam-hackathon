@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { diagnose, type Diagnosis } from "./diagnose";
+import { toolDefinitions } from "@/lib/tools/registry";
+import { diagnose, diagnosisSchema, type Diagnosis } from "./diagnose";
 import { levelOf } from "./level";
 import { propose } from "./propose";
 
@@ -42,6 +43,27 @@ describe("propose", () => {
     expect(propose(says({ action: "done" }), task, NOW, false).plan[0].args.status).toBe("done");
     expect(propose(says({ reason: "other", action: "drop" }), task, NOW, false).plan[0].args.status).toBe("cancelled");
   });
+});
+
+describe("scared", () => {
+  const draft = { to: "Sharma sir", text: "Hello sir, may I have more time?" };
+  it("offers a message and keeps the task for tomorrow", () => {
+    const [message, reminder] = propose(says({ reason: "scared", draft }), task, NOW, false).plan;
+    expect([message.tool, message.title, message.args.text, message.taskId, message.requiresApproval]).toEqual(["draft_message", "Sharma sir", draft.text, "a", true]);
+    expect([reminder.tool, reminder.due]).toEqual(["set_reminder", "2026-12-27T09:00"]);
+  });
+  it("keeps the user's own time beside the message", () =>
+    expect(plan({ reason: "scared", draft, when: { phrase: "kal shaam", day: "kal", part: "shaam" } })[1][2]).toBe("2026-12-27T18:00"));
+  it("falls back to a small step when there is nobody to write to", () =>
+    expect(plan({ reason: "scared" })[0][0]).toBe("create_task"));
+  it("ignores a message for any other reason", () => expect(plan({ reason: "boring", draft })[0][0]).toBe("create_task"));
+  it("rejects blanks left in the message", () => {
+    const parse = (text: string) => diagnosisSchema.safeParse(says({ reason: "scared", draft: { to: "sir", text } })).success;
+    expect(parse("Hello sir, I need [number] days.")).toBe(false);
+    expect(parse(draft.text)).toBe(true);
+  });
+  it("is never offered to the model as a tool", () =>
+    expect(toolDefinitions().map((t) => t.function.name)).not.toContain("draft_message"));
 });
 
 describe("diagnose", () => {

@@ -31,7 +31,7 @@ const State = Annotation.Root({
 type S = typeof State.State;
 
 export type Pause = { kind: "question"; question: Question } | { kind: "approval"; plan: PlanItem[]; message: string | null };
-export type Edit = { index: number; include: boolean; title?: string; due?: string | null };
+export type Edit = { index: number; include: boolean; title?: string; due?: string | null; text?: string };
 export type Approval = { approved: false } | { approved: true; edits: Edit[] };
 
 const tangled = (state: S) => state.turns.filter((t) => t.role === "user").length > MAX_USER_TURNS;
@@ -115,7 +115,8 @@ function approveNode(state: S): Partial<S> {
   const plan = state.plan.flatMap((item, index) => {
     const edit = edits.get(index);
     if (edit && !edit.include) return [];
-    // Only new tasks can be edited here. Other calls run exactly as they were shown.
+    if (edit?.text && item.tool === "draft_message") return [{ ...item, args: { ...item.args, text: edit.text } }];
+    // Only new tasks and messages can be edited here. Other calls run exactly as they were shown.
     if (!edit || item.tool !== "create_task") return [item];
     const title = edit.title ?? item.title;
     return [{ ...item, title, due: edit.due === undefined ? item.due : edit.due, args: { ...item.args, title } }];
@@ -140,6 +141,7 @@ async function actNode(state: S): Promise<Partial<S>> {
       else if (item.tool === "list_tasks") done.push(describeList(result as { title: string }[]));
       else if (item.tool === "set_reminder") done.push(`Reminder for "${item.title}" set: ${formatDue(remindAt!, now.getTime())}.`);
       else if (item.tool === "prepare_upi") done.push(`Your payment of ${formatRupees(Number(item.args.amount))} to ${item.title} is ready. Finish it in your UPI app.`);
+      else if (item.tool === "draft_message") done.push(`Your message to ${item.title} is ready. You send it, from your own app.`);
       else done.push(item.args.status === "done" ? `"${item.title}" is done. Nice work!` : `"${item.title}" is updated.`);
     } catch (error) {
       await db().toolResult.create({ data: { ...log, ok: false, error: (error as Error).message } });

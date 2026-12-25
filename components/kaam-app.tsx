@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { levelOf, type Level } from "@/lib/escalation/level";
-import type { DemoAction, PaymentAction, PaymentView, RunView, TaskAction, TaskList, TaskView } from "@/lib/runs/types";
+import type { DemoAction, MessageAction, MessageView, PaymentAction, PaymentView, RunView, TaskAction, TaskList, TaskView } from "@/lib/runs/types";
 import { api, json } from "./api";
 import { ContactForm } from "./contacts";
 import { DemoBar } from "./demo-bar";
@@ -10,6 +10,7 @@ import { Dock } from "./dock";
 import { CloseIcon } from "./icons";
 import { NavBar, type Tab } from "./nav-bar";
 import { Petals } from "./petals";
+import { MessageCard } from "./message-card";
 import { PaymentCard } from "./payment-card";
 import { PlanCard, type PlanDecision } from "./plan-card";
 import { Settings } from "./settings";
@@ -43,6 +44,7 @@ export function KaamApp() {
   const [tab, setTab] = useState<Tab>("today");
   const [tasks, setTasks] = useState<TaskView[] | null>(null);
   const [payments, setPayments] = useState<PaymentView[]>([]);
+  const [messages, setMessages] = useState<MessageView[]>([]);
   const [demo, setDemo] = useState(false);
   const [tasksFailed, setTasksFailed] = useState(false);
   const [run, setRun] = useState<RunView | null>(null);
@@ -56,6 +58,7 @@ export function KaamApp() {
       const list = await api<TaskList>("/api/tasks", { cache: "no-store" });
       setTasks(list.tasks);
       setPayments(list.payments);
+      setMessages(list.messages);
       setDemo(list.demoMinutes !== null);
       setDemoClock(list.demoMinutes ?? 0);
       setTasksFailed(false);
@@ -188,6 +191,28 @@ export function KaamApp() {
     }
   }
 
+  async function tell(message: MessageView, action: MessageAction) {
+    voice.stop();
+    setError(null);
+    try {
+      await api(`/api/messages/${message.id}`, { ...json("PATCH", { action }), keepalive: true });
+      if (action === "sent" || action === "finished") celebrate();
+      await loadTasks();
+      const reply = {
+        opened: null,
+        not_sent: null,
+        sent: "That was the hard part, and you did it. The task is still on your list.",
+        finished: "You sent it, and the task is done. That took courage!",
+        cancelled: "Okay, that message is thrown away.",
+      }[action];
+      if (!reply) return;
+      setSaid(null);
+      setRun({ id: message.id, status: "done", reply });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function changeDemo(action: DemoAction) {
     voice.unlock();
     setError(null);
@@ -233,8 +258,14 @@ export function KaamApp() {
   ));
   const paymentCard = (p: PaymentView) => <PaymentCard key={p.id} payment={p} onAction={(action) => void settle(p, action)} />;
   // Just approved, so it is shown in the open conversation and not twice.
-  const fresh = run?.status === "done" && !busy ? payments.filter((p) => p.runId === run.id) : [];
-  const unsettled = payments.filter((p) => !fresh.includes(p)).map(paymentCard);
+  const isFresh = (item: { runId: string }) => run?.status === "done" && !busy && item.runId === run.id;
+  const messageCard = (m: MessageView) => <MessageCard key={m.id} message={m} onAction={(action) => void tell(m, action)} />;
+  const fresh = [...payments.filter(isFresh).map(paymentCard), ...messages.filter(isFresh).map(messageCard)];
+  const unsettled = [
+    ...payments.filter((p) => !isFresh(p)).map(paymentCard),
+    ...messages.filter((m) => !isFresh(m)).map(messageCard),
+  ];
+  const freshOpened = [...payments, ...messages].some((item) => isFresh(item) && item.status === "opened");
   const retry = tasksFailed && (
     <button onClick={() => void loadTasks()} className="min-h-12 self-start font-bold underline underline-offset-4">
       Load again
@@ -321,8 +352,8 @@ export function KaamApp() {
           </div>
           {busy && <p className="thinking pb-3 font-display text-2xl font-bold">{busy === "listening" ? "Writing that down…" : "Thinking…"}</p>}
           {error && <p role="alert" className="pb-3 text-lg font-semibold text-danger">{error}</p>}
-          {!busy && run?.status === "done" && !fresh.some((p) => p.status === "opened") && <p className="whitespace-pre-line pb-3 text-xl font-semibold [overflow-wrap:anywhere]">{run.reply}</p>}
-          {fresh.length > 0 && <div className="flex flex-col gap-3 pb-3">{fresh.map(paymentCard)}</div>}
+          {!busy && run?.status === "done" && !freshOpened && <p className="whitespace-pre-line pb-3 text-xl font-semibold [overflow-wrap:anywhere]">{run.reply}</p>}
+          {fresh.length > 0 && <div className="flex flex-col gap-3 pb-3">{fresh}</div>}
           {!busy && run?.status === "needs_answer" && (
             <div className="pb-3">
               <p className="whitespace-pre-line font-display text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{run.question.text}</p>

@@ -24,7 +24,7 @@ export function ReminderCard({ task, faded, onAnswer, onAction }: ReminderProps)
       {onAnswer && (
         <>
           <p className="mt-3">Say it out loud, or pick one:</p>
-          <div className="mt-2 flex flex-col items-start gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             {QUICK_ANSWERS.map((answer) => (
               <button key={answer} onClick={() => onAnswer(answer)} className="min-h-12 rounded-2xl rounded-bl-md bg-white px-4 py-2 text-left text-lg">
                 {answer}

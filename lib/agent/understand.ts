@@ -28,7 +28,7 @@ type Checked = { ok: true; call: PlannedCall } | { ok: false; error: string };
 
 function check(call: ToolCall, now: Date): Checked {
   const tool = registry.get(call.function.name);
-  if (!tool) return { ok: false, error: `Unknown tool "${call.function.name}".` };
+  if (!tool || tool.internal) return { ok: false, error: `Unknown tool "${call.function.name}".` };
 
   let raw: unknown;
   try {

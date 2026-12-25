@@ -4,11 +4,13 @@ import { handle } from "@/lib/runs/http";
 import { RunError } from "@/lib/runs/errors";
 import { resumeRun } from "@/lib/runs/service";
 import { currentSession } from "@/lib/session";
+import { MAX_MESSAGE } from "@/lib/tools/registry";
 
 const edit = z.strictObject({
   index: z.number().int().min(0),
   include: z.boolean(),
   title: z.string().trim().min(1).max(200).optional(),
+  text: z.string().trim().min(1).max(MAX_MESSAGE).optional(),
   due: z.string().refine(isDue).nullable().optional(),
 });
 const body = z.union([

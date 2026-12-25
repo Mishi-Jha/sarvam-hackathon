@@ -6,6 +6,8 @@ export type PlanItemView = {
   deadline: boolean;
   /** Set when this is a payment to the person in title. */
   payment: { upiId: string; amount: number; note: string | null } | null;
+  /** The words of a message to the person in title. */
+  draft: string | null;
   note: string | null;
   status: string | null;
   newTitle: string | null;
@@ -31,8 +33,13 @@ export type PaymentView = {
 };
 export type PaymentAction = "opened" | "paid" | "not_paid" | "cancelled";
 
+/** An approved message that the user has not said they sent. */
+export type MessageView = { id: string; runId: string; to: string; text: string; task: string; status: "prepared" | "opened" };
+/** finished: sent, and that completes the task too. */
+export type MessageAction = "opened" | "sent" | "finished" | "not_sent" | "cancelled";
+
 /** demoMinutes is how far the demo clock is ahead, or null when demo mode is off. */
-export type TaskList = { tasks: TaskView[]; payments: PaymentView[]; demoMinutes: number | null };
+export type TaskList = { tasks: TaskView[]; payments: PaymentView[]; messages: MessageView[]; demoMinutes: number | null };
 
 export type TaskAction = "done" | "undo" | "snooze";
 export type DemoAction = "on" | "off" | "skip" | "next";

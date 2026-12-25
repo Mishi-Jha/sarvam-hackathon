@@ -12,11 +12,18 @@ export const diagnosisSchema = z
       .describe("done: they say it is already finished. drop: they say to delete it or that it no longer matters. Otherwise keep."),
     small_step: z.string().min(1).max(120).optional().describe("The small task, when the reason has one"),
     message: z.string().min(1).max(200).describe("One kind sentence in simple English that shows you understood. Do not mention any plan, time or date"),
+    draft: z
+      .strictObject({
+        to: z.string().min(1).max(60).describe("The person, as the user names them: 'Sharma sir'"),
+        text: z.string().min(1).max(600).refine((t) => !/\[[^\]]*\]|<[^>]*>|\{[^}]*\}/.test(t), "No blanks or placeholders"),
+      })
+      .optional()
+      .describe("Only for the reason scared, when a message to a person would get the task moving: the message, ready to send"),
     when: whenSchema.optional().describe("Only if they said when they will do it"),
   })
-  .refine((d) => d.action !== "keep" || !RULES[d.reason].smallStep || d.when || d.small_step, {
+  .refine((d) => d.action !== "keep" || !RULES[d.reason].smallStep || d.when || d.small_step || (RULES[d.reason].draftsMessage && d.draft), {
     path: ["small_step"],
-    message: "This reason needs a small_step",
+    message: "This reason needs a small_step, or a draft if it is scared",
   });
 export type Diagnosis = z.infer<typeof diagnosisSchema>;
 
@@ -36,6 +43,9 @@ ${reasons}
 
 - Write small_step in the same language and script as the task title, and name the task's subject so it makes sense alone.
 - Write message in English only, even when they speak Hindi or Hinglish. Example: "Waiting for papers is frustrating."
+- For scared, write draft.text as the user speaking to that person: polite, honest and short (2 to 4 sentences), in simple English. Ask for or say the one thing the task needs. Use only facts from the task and their answers. No reason, date, promise or name they did not give, no blanks to fill in, and no signature.
+- draft.text is a text message, never a phone script: if the task is a call, ask when they are free to talk. Never tell the person that the user is nervous, scared or embarrassed.
+- Only draft when the task itself is asking or telling a particular person something. For an exam, interview, performance or similar, leave draft out and give a small_step.
 - Never blame or lecture. Never invent facts about the task.
 - "kal karunga" is no_time with when.day "kal" and direction "future".
 - Always answer by calling report_blocker once.`;

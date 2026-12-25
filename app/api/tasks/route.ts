@@ -1,15 +1,15 @@
 import { db } from "@/lib/db";
 import { dueFromDb } from "@/lib/dates/due";
-import type { PaymentView, TaskList, TaskView } from "@/lib/runs/types";
+import type { MessageView, PaymentView, TaskList, TaskView } from "@/lib/runs/types";
 import { currentSession } from "@/lib/session";
 import { upiLink } from "@/lib/upi/upi";
 
 const DAY_MS = 24 * 60 * 60_000;
 
-/** Pending tasks, plus anything finished in the last day, payments that still need the user, and the demo clock. */
+/** Pending tasks, plus anything finished in the last day, payments and messages that still need the user, and the demo clock. */
 export async function GET() {
   const sessionId = await currentSession();
-  if (!sessionId) return Response.json({ tasks: [], payments: [], demoMinutes: null } satisfies TaskList);
+  if (!sessionId) return Response.json({ tasks: [], payments: [], messages: [], demoMinutes: null } satisfies TaskList);
   const session = await db().session.findUniqueOrThrow({ where: { id: sessionId }, select: { demoMinutes: true } });
   const tasks = await db().task.findMany({
     where: {
@@ -22,7 +22,15 @@ export async function GET() {
     where: { sessionId, status: { in: ["prepared", "opened"] } },
     orderBy: { createdAt: "asc" },
   });
+  const messages = await db().message.findMany({
+    where: { sessionId, status: { in: ["prepared", "opened"] } },
+    include: { task: { select: { title: true } } },
+    orderBy: { createdAt: "asc" },
+  });
   return Response.json({
+    messages: messages.map((m): MessageView => ({
+      id: m.id, runId: m.runId, to: m.to, text: m.text, task: m.task.title, status: m.status === "opened" ? "opened" : "prepared",
+    })),
     payments: payments.map((p): PaymentView => ({
       id: p.id,
       runId: p.runId,

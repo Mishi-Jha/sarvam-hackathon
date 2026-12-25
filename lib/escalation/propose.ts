@@ -40,19 +40,32 @@ export function propose(
   // Someone who says when they will do it needs a new reminder, not a smaller task.
   const said = diagnosis.when ? resolveWhen({ ...diagnosis.when, direction: "future" }, now) : null;
   const theirTime = said?.ok ? reminderFor(said.due, false, now) : null;
+  const morningAfter = (day: string) => `${dayAfter(day)}T${ORIGINAL_REMINDER_AT}`;
+  const today = istNow(now.getTime()).slice(0, 10);
+  // The message is the way past the fear, so it comes first even when they also name a time.
+  if (rule.draftsMessage && diagnosis.draft) {
+    const { to, text } = diagnosis.draft;
+    return {
+      plan: [
+        { ...item("draft_message", task, { to, text }, null), title: to },
+        item("set_reminder", task, { task: task.title }, theirTime ?? morningAfter(today)),
+      ],
+      question: null,
+    };
+  }
   if (theirTime) {
     return { plan: [item("set_reminder", task, { task: task.title }, theirTime)], question: null };
   }
   if (rule.askFirst && !alreadyAsked) return { plan: [], question: rule.askFirst };
 
   const plan: PlanItem[] = [];
-  let lastDay = istNow(now.getTime()).slice(0, 10);
+  let lastDay = today;
   if (rule.smallStep && diagnosis.small_step) {
     const due = startTime(rule.start, now);
     const step = { ...item("create_task", task, { title: diagnosis.small_step }, due), title: diagnosis.small_step, taskId: null };
     plan.push(step);
     lastDay = due.slice(0, 10);
   }
-  plan.push(item("set_reminder", task, { task: task.title }, `${dayAfter(lastDay)}T${ORIGINAL_REMINDER_AT}`));
+  plan.push(item("set_reminder", task, { task: task.title }, morningAfter(lastDay)));
   return { plan, question: null };
 }
