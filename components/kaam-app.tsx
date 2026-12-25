@@ -33,7 +33,7 @@ function headline(tasks: TaskView[] | null, failed: boolean, today: number) {
   return tasks.some((t) => t.status === "pending") ? "Nothing due today" : "All done!";
 }
 
-export function DoitApp() {
+export function KaamApp() {
   const now = useNow();
   const voice = useVoice();
   const [tab, setTab] = useState<Tab>("today");

@@ -128,7 +128,7 @@ enum PaymentStatus {
   cancelled
 }
 
-/// A payment the user approved. DOIT only opens the UPI app; paid means the user said it went through.
+/// A payment the user approved. KaamAI only opens the UPI app; paid means the user said it went through.
 model Payment {
   id          String        @id @default(uuid()) @db.Uuid
   sessionId   String        @db.Uuid

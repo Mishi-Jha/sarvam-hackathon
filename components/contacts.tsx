@@ -89,7 +89,7 @@ export function Contacts() {
   return (
     <section>
       <h2 className="text-lg font-bold">People you pay</h2>
-      <p className="text-muted">DOIT fills in the payment. You finish it in your own UPI app.</p>
+      <p className="text-muted">KaamAI fills in the payment. You finish it in your own UPI app.</p>
       <ul className="mt-2">
         {contacts?.map((c) => (
           <li key={c.id} className="flex items-center gap-3 border-b border-line py-2">

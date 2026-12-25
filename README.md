@@ -1,4 +1,4 @@
-# DOIT
+# KaamAI
 
 A mobile-first web app that turns what you say in Hindi, Hinglish or English into a plan,
 acts once you approve it, and follows up when you ignore it.
@@ -14,14 +14,14 @@ Built for the Sarvam Year-End Hackathon (track: Stop Procrastinating).
 
 ## The problem
 
-To-do apps are easy to ignore. A missed reminder just disappears, and nobody asks why. DOIT is
+To-do apps are easy to ignore. A missed reminder just disappears, and nobody asks why. KaamAI is
 designed to notice, ask what is blocking you, and change the task to fit the answer.
 
 ## What happens when you ignore a task
 
 1. **30 minutes after the reminder:** its card fades.
 2. **60 minutes:** the whole app loses its colour, and a voice asks what is stopping you.
-3. **You answer by voice, text or a tap:** Sarvam 105B picks the reason, and DOIT suggests a change:
+3. **You answer by voice, text or a tap:** Sarvam 105B picks the reason, and KaamAI suggests a change:
 
 | Reason | Suggestion |
 |---|---|
@@ -39,13 +39,13 @@ the small step does not hide the real work. The timing and all four rules are in
 
 ## Paying someone
 
-Say "Rahul ko 500 rupaye bhej do". DOIT never moves money:
+Say "Rahul ko 500 rupaye bhej do". KaamAI never moves money:
 
 1. The UPI ID comes from a contact you typed in. The model sees only contact names, and
-   [lib/upi/upi.ts](lib/upi/upi.ts) matches the name in code. If the match is unsure, DOIT asks.
+   [lib/upi/upi.ts](lib/upi/upi.ts) matches the name in code. If the match is unsure, KaamAI asks.
 2. You see the payee, UPI ID and amount, and approve them.
-3. DOIT opens a `upi://pay` link in your UPI app, where you confirm with your PIN.
-4. DOIT asks if the payment went through, and keeps asking until you answer. It never assumes success.
+3. KaamAI opens a `upi://pay` link in your UPI app, where you confirm with your PIN.
+4. KaamAI asks if the payment went through, and keeps asking until you answer. It never assumes success.
 
 ## Where Sarvam is used
 
@@ -127,7 +127,7 @@ The app runs on Vercel with a Neon Postgres database, both in Singapore, the clo
   get back to adding tasks.
 - A UPI app may refuse a link that pays a personal UPI ID. The payment card has "Copy UPI ID" for that. On a
   computer the link usually opens nothing.
-- DOIT cannot see your bank, so a payment is marked as paid only on your word.
+- KaamAI cannot see your bank, so a payment is marked as paid only on your word.
 - Repeating tasks are saved once, and the plan says so.
 - Clearing cookies loses the task list, because there are no accounts.
 - The model is not perfect. On the 20 test sentences, most runs miss none or one.

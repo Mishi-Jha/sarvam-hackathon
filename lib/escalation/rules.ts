@@ -1,5 +1,5 @@
 /**
- * What DOIT does when a task is ignored. This is the only file to edit to change the behaviour.
+ * What KaamAI does when a task is ignored. This is the only file to edit to change the behaviour.
  * It has no server code, because the app uses the timing too.
  */
 

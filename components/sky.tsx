@@ -23,7 +23,7 @@ export function Sky({ now, title, done, total, compact }: Props) {
   return (
     <header data-part={now ? partOfDay(now) : "morning"} className="sky relative overflow-hidden px-6 pb-14 pt-[max(1.25rem,env(safe-area-inset-top))]">
       <span aria-hidden="true" className="sky-orb" />
-      <p className="relative font-display text-xl font-extrabold">DOIT</p>
+      <p className="relative font-display text-xl font-extrabold">KaamAI</p>
       {!compact && <p className="relative mt-6 min-h-6">{now ? DAY.format(now) : ""}</p>}
       <h1 className={`relative font-display font-bold leading-[1.08] ${compact ? "mt-1 text-[2rem]" : "max-w-[10ch] text-[2.75rem]"}`}>{title}</h1>
       {total > 0 && !compact && (

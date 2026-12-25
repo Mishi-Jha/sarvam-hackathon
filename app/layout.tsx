@@ -11,7 +11,7 @@ const mukta = Mukta({
 const baloo = Baloo_2({ variable: "--font-baloo", subsets: ["latin", "devanagari"], weight: ["700", "800"] });
 
 export const metadata: Metadata = {
-  title: "DOIT",
+  title: "KaamAI",
   description: "Say it in Hindi, Hinglish or English, approve the plan, get it done.",
 };
 

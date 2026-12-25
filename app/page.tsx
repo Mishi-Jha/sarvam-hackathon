@@ -1,5 +1,5 @@
-import { DoitApp } from "@/components/doit-app";
+import { KaamApp } from "@/components/kaam-app";
 
 export default function Home() {
-  return <DoitApp />;
+  return <KaamApp />;
 }
