@@ -8,7 +8,7 @@ import { CheckIcon } from "./icons";
 
 type Edit = { index: number; include: boolean; title?: string; due?: string | null };
 export type PlanDecision = { approved: false } | { approved: true; edits: Edit[] };
-type Props = { plan: PlanItemView[]; now: number; busy: boolean; onDecide: (decision: PlanDecision) => void };
+type Props = { plan: PlanItemView[]; message: string | null; now: number; busy: boolean; onDecide: (decision: PlanDecision) => void };
 type Draft = { include: boolean; title: string; date: string; time: string };
 
 const dueOf = (d: Draft) => (d.date ? (d.time ? `${d.date}T${d.time}` : d.date) : null);
@@ -18,7 +18,7 @@ function summary(item: PlanItemView, due: string | null, now: number): string {
   if (item.tool === "list_tasks") return "Show your list";
   if (!item.available) return "";
   const remindAt = reminderFor(due, item.deadline, new Date(now));
-  if (item.tool === "set_reminder") return remindAt ? `Reminder ${formatDue(remindAt, now)}` : "";
+  if (item.tool === "set_reminder") return remindAt ? `Reminder: ${formatDue(remindAt, now)}` : "";
   if (item.tool === "create_task") {
     if (!due) return "No date, so no reminder";
     if (!remindAt || remindAt === due) return formatDue(due, now);
@@ -34,7 +34,7 @@ function summary(item: PlanItemView, due: string | null, now: number): string {
   ].filter(Boolean).join(", ");
 }
 
-export function PlanCard({ plan, now, busy, onDecide }: Props) {
+export function PlanCard({ plan, message, now, busy, onDecide }: Props) {
   const [editing, setEditing] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>(() =>
     plan.map((item) => ({
@@ -63,6 +63,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
 
   return (
     <div>
+      {message && <p className="mb-2 text-lg [overflow-wrap:anywhere]">{message}</p>}
       <h2 className="font-display text-2xl font-bold">Does this look right?</h2>
       <ul className="mt-2">
         {plan.map((item, i) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { istNow } from "@/lib/dates/format";
+import { levelOf, type Level } from "@/lib/escalation/level";
 import type { DemoAction, RunView, TaskAction, TaskList, TaskView } from "@/lib/runs/types";
 import { DemoBar } from "./demo-bar";
 import { Dock } from "./dock";
@@ -35,6 +35,10 @@ const json = (method: string, body: unknown): RequestInit => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
+
+/** App times are IST text such as 2026-12-26T09:00. */
+const ignoredLevel = (task: TaskView, now: number): Level =>
+  now && task.status === "pending" && task.remindAt ? levelOf(new Date(`${task.remindAt}+05:30`), new Date(now)) : "none";
 
 function headline(tasks: TaskView[] | null, failed: boolean, today: number) {
   if (failed && !tasks) return "Can't load your list";
@@ -76,16 +80,22 @@ export function DoitApp() {
 
   const recorder = useRecorder();
 
-  const current = istNow(now);
-  const due = now ? (tasks ?? []).filter((t) => t.status === "pending" && t.remindAt && t.remindAt <= current) : [];
+  const due = (tasks ?? []).filter((t) => ignoredLevel(t, now) !== "none");
+  // One question at a time, starting with the task that has waited longest.
+  const stuck = due
+    .filter((t) => ignoredLevel(t, now) === "grey")
+    .sort((a, b) => a.remindAt!.localeCompare(b.remindAt!))[0];
 
-  // Each reminder is spoken once, and never over the user's own recording or a conversation.
+  // Each reminder is spoken once, then once more as a question when the app goes grey. Never twice, and
+  // never over the user's own recording or a conversation.
   const spoken = useRef(new Set<string>());
   const quiet = !recorder.recording && !busy && !run;
   useEffect(() => {
-    const next = quiet ? due.find((t) => !spoken.current.has(`${t.id} ${t.remindAt}`)) : undefined;
+    const key = (t: TaskView) => `${t.id} ${t.remindAt} ${t === stuck ? "stuck" : ""}`;
+    const isNew = (t: TaskView) => !spoken.current.has(key(t));
+    const next = !quiet ? undefined : stuck && isNew(stuck) ? stuck : due.find(isNew);
     if (!next) return;
-    due.forEach((t) => spoken.current.add(`${t.id} ${t.remindAt}`));
+    due.forEach((t) => spoken.current.add(key(t)));
     voice.play(`/api/tasks/${next.id}/speech`);
   });
 
@@ -116,7 +126,7 @@ export function DoitApp() {
     setText("");
     const ok = await (run?.status === "needs_answer"
       ? send(`/api/runs/${run.id}/resume`, { type: "answer", text: input }, aloud)
-      : send("/api/runs", { input }, aloud));
+      : send(stuck ? `/api/tasks/${stuck.id}/blocker` : "/api/runs", { input }, aloud));
     if (!ok) setText(input);
   }
 
@@ -176,7 +186,17 @@ export function DoitApp() {
   const waiting = (list: TaskView[]) => list.filter((t) => !due.includes(t));
   const upcoming = waiting(groups.upcoming);
   const onAction = (id: string, action: TaskAction) => void act(id, action);
-  const reminders = due.map((t) => <ReminderCard key={t.id} task={t} onAction={onAction} />);
+  // The open conversation takes over from the card's own question.
+  const talking = busy !== null || run?.status === "needs_answer" || deciding;
+  const reminders = [...due].sort((a, b) => Number(b === stuck) - Number(a === stuck)).map((t) => (
+    <ReminderCard
+      key={t.id}
+      task={t}
+      faded={ignoredLevel(t, now) !== "due"}
+      onAnswer={t === stuck && !talking ? (answer) => void say(answer) : undefined}
+      onAction={onAction}
+    />
+  ));
   const retry = tasksFailed && (
     <button onClick={() => void loadTasks()} className="min-h-12 self-start font-bold underline underline-offset-4">
       Load again
@@ -198,14 +218,15 @@ export function DoitApp() {
   );
 
   return (
-    <div className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-white">
+    <div data-grey={stuck !== undefined} className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-white">
       {demo && <DemoBar now={now} onChange={(a) => void changeDemo(a)} />}
       <div key={tab} className="flex-1 overflow-y-auto overscroll-contain">
         {tab === "today" && (
           <>
             <Sky
               now={now}
-              title={headline(tasks, tasksFailed, groups.today.length)}
+              compact={stuck !== undefined}
+              title={stuck ? "What's stopping you?" : headline(tasks, tasksFailed, groups.today.length)}
               done={groups.done.length}
               total={groups.done.length + groups.today.length}
             />
@@ -264,7 +285,7 @@ export function DoitApp() {
             </div>
           )}
           {deciding && (
-            <PlanCard key={run.id} plan={run.plan} now={now} busy={busy !== null} onDecide={(decision: PlanDecision) => void send(`/api/runs/${run.id}/resume`, { type: "approval", ...decision }, false)} />
+            <PlanCard key={run.id} plan={run.plan} message={run.message} now={now} busy={busy !== null} onDecide={(decision: PlanDecision) => void send(`/api/runs/${run.id}/resume`, { type: "approval", ...decision }, false)} />
           )}
         </section>
       )}
@@ -275,7 +296,7 @@ export function DoitApp() {
           {tab !== "settings" && (
             <Dock
               text={text}
-              placeholder={run?.status === "needs_answer" ? "Your answer" : "Speak or type a task"}
+              placeholder={run?.status === "needs_answer" ? "Your answer" : stuck ? "Tell me why" : "Speak or type a task"}
               busy={busy !== null}
               analyser={recorder.analyser}
               onText={setText}

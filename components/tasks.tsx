@@ -1,14 +1,37 @@
 import { formatDue, isLate, istNow } from "@/lib/dates/format";
+import { QUICK_ANSWERS } from "@/lib/escalation/rules";
 import type { TaskAction, TaskView } from "@/lib/runs/types";
 import { CheckIcon } from "./icons";
 
 type OnAction = (id: string, action: TaskAction) => void;
 
-export function ReminderCard({ task, onAction }: { task: TaskView; onAction: OnAction }) {
+type ReminderProps = {
+  task: TaskView;
+  /** Ignored for a while, so the card has lost its colour. */
+  faded: boolean;
+  /** Set on the task the app went grey for: asks what is in the way. */
+  onAnswer?: (answer: string) => void;
+  onAction: OnAction;
+};
+
+export function ReminderCard({ task, faded, onAnswer, onAction }: ReminderProps) {
+  const label = onAnswer ? "You've been putting this off" : faded ? "Still waiting for you" : "It's time for this";
   return (
-    <section className="rounded-3xl bg-sun p-5">
-      <p className="font-semibold">It&apos;s time for this</p>
+    <section className={`rounded-3xl p-5 transition-colors duration-700 ${faded ? "bg-mist" : "bg-sun"}`}>
+      <p className="font-semibold">{label}</p>
       <h2 className="mt-0.5 font-display text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{task.title}</h2>
+      {onAnswer && (
+        <>
+          <p className="mt-3">What&apos;s stopping you? Say it, or pick one:</p>
+          <div className="mt-2 flex flex-col items-start gap-2">
+            {QUICK_ANSWERS.map((answer) => (
+              <button key={answer} onClick={() => onAnswer(answer)} className="min-h-12 rounded-2xl rounded-bl-md bg-white px-4 py-2 text-left text-lg">
+                {answer}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <div className="mt-4 flex flex-wrap gap-2">
         <button onClick={() => onAction(task.id, "done")} className="min-h-12 flex-1 whitespace-nowrap rounded-full bg-ink px-5 font-bold text-white">
           Done

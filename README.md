@@ -5,8 +5,8 @@ acts once you approve it, and follows up when you ignore it.
 
 Built for the Sarvam Year-End Hackathon (track: Stop Procrastinating).
 
-**Status:** Phase 2 of 5. You can speak or type tasks, approve or edit the plan, hear replies, and get
-reminders while the app is open. The ignore escalation and UPI are not built yet.
+**Status:** Phase 3 of 5. You can speak or type tasks, approve or edit the plan, hear replies, and get
+reminders while the app is open. Ignore one, and DOIT asks why and suggests a change. UPI is not built yet.
 
 - Demo: not deployed yet
 - Video: not recorded yet
@@ -17,13 +17,33 @@ reminders while the app is open. The ignore escalation and UPI are not built yet
 To-do apps are easy to ignore. A missed reminder just disappears, and nobody asks why. DOIT is
 designed to notice, ask what is blocking you, and change the task to fit the answer.
 
+## What happens when you ignore a task
+
+1. **30 minutes after the reminder:** its card fades.
+2. **60 minutes:** the whole app loses its colour, and a voice asks what is stopping you.
+3. **You answer by voice, text or a tap:** Sarvam 105B picks the reason, and DOIT suggests a change:
+
+| Reason | Suggestion |
+|---|---|
+| Boring | The same task for just 5 minutes |
+| Confused | One tiny first step |
+| No time | A 10 minute version at 9 pm, or the time you name |
+| Other | Asks if it still matters, then moves it or drops it |
+
+Nothing changes until you approve. The original task stays on the list with a later reminder, so finishing
+the small step does not hide the real work. The timing and all four rules are in one file:
+[lib/escalation/rules.ts](lib/escalation/rules.ts).
+
+**See it in a minute:** add a task for tomorrow, turn on Demo mode in Settings, tap "Next reminder", then
+"+30 min" twice. Demo mode moves only your session's clock, and a bar shows it is on.
+
 ## Where Sarvam is used
 
 | Product | Job | Code | Status |
 |---|---|---|---|
-| Sarvam 105B (`sarvam-105b`) | Splits messages into tasks and picks tools | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Working |
+| Sarvam 105B (`sarvam-105b`) | Splits messages into tasks, picks tools, and works out why a task is ignored | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Working |
 | Saaras (`saaras:v4`, `codemix`) | Turns recordings into text, keeping English words in English | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
-| Bulbul (`bulbul:v4-flash`) | Speaks replies and reminders | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
+| Bulbul (`bulbul:v4-flash`) | Speaks replies, reminders and the "what's stopping you?" question | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 | Mayura (`mayura:v1`, `code-mixed`) | Turns the English reply into everyday Hindi when the user picks the Hindi voice | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 
 ## How understanding works
@@ -40,11 +60,15 @@ designed to notice, ask what is blocking you, and change the task to fit the ans
 message -> understand -> clarify (pause: ask the user) -> back to understand
                       -> approve (pause: show the plan) -> act -> reply
                       -> act, when nothing needs approval, such as listing tasks
+
+"what's stopping you?" answer -> diagnose -> the same clarify, approve and act steps
 ```
 
 - [lib/agent/graph.ts](lib/agent/graph.ts) is a LangGraph.js graph. Both pauses are LangGraph interrupts saved
   in Postgres, so a plan survives a server restart.
 - [lib/agent/plan.ts](lib/agent/plan.ts) matches "bijli wala kaam" to a real task, and writes the questions.
+- [lib/escalation/diagnose.ts](lib/escalation/diagnose.ts) asks the model only for the reason and a small step.
+  [lib/escalation/propose.ts](lib/escalation/propose.ts) turns that into a plan using the rules, in code.
 - [lib/runs/service.ts](lib/runs/service.ts) starts and resumes runs. Each run is claimed once, so a double tap
   cannot save tasks twice. Every run and tool result is logged in Postgres.
 - [lib/dates/reminder.ts](lib/dates/reminder.ts) picks the reminder time: the time you said, else 9:00, or 18:00
@@ -80,6 +104,8 @@ npm run dev
 
 - Reminders show only while the app is open. A browser may block the reminder's voice until you have tapped
   the page once, but the card always shows.
+- While the app is grey, what you say is taken as the answer about that task. Tap "Done" or "In 1 hour" to
+  get back to adding tasks.
 - UPI payments are understood but do not run yet.
 - Repeating tasks are saved once, and the plan says so.
 - Clearing cookies loses the task list, because there are no accounts.

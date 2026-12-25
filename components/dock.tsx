@@ -67,7 +67,7 @@ export function Dock(props: Props) {
           value={text}
           onChange={(e) => props.onText(e.target.value)}
           maxLength={500}
-          aria-label="What do you need to do?"
+          aria-label={props.placeholder}
           placeholder={props.placeholder}
           enterKeyHint="send"
           className="min-h-14 min-w-0 flex-1 rounded-full bg-mist px-5 text-lg placeholder:text-muted"

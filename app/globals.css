@@ -68,6 +68,19 @@ button {
   --sky-top: #14163f; --sky-low: #3d3f92; --orb: #f4efd3; --orb-y: 36%; --sky-ink: #fff;
 }
 
+/* An ignored task takes the colour out of the whole app until it is dealt with. */
+.frame {
+  transition: filter 1.2s ease;
+}
+.frame[data-grey="true"] {
+  filter: grayscale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    transition: none;
+  }
+}
+
 /* On a computer the app sits in a phone-sized frame. */
 @media (min-width: 48rem) and (min-height: 44rem) {
   .frame {
