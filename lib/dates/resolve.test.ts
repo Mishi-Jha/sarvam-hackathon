@@ -6,7 +6,7 @@ import { whenSchema, type When } from "./when";
 const NOW = "2026-12-26T10:00:00+05:30";
 
 function due(when: Omit<When, "phrase">, now = NOW, allowPast = false) {
-  const parsed = whenSchema.parse({ phrase: "x", ...when });
+  const parsed = whenSchema.parse({ phrase: when.day === "today" ? "aaj" : "x", ...when });
   const result = resolveWhen(parsed, new Date(now), { allowPast });
   return result.ok ? result.due : result.reason;
 }
@@ -40,6 +40,11 @@ describe("clock times", () => {
     [{ day: "tomorrow", hour: 17 }, "2026-12-27T17:00"],
     [{ day: "in_minutes", minutes: 120 }, "2026-12-26T12:00"],
   ] as const)("%j -> %s", (when, expected) => expect(due(when)).toBe(expected));
+});
+
+it("ignores a 'today' the user never said", () => {
+  const when: When = { phrase: "सुबह 7 बजे", day: "today", part: "subah", hour: 7 };
+  expect(resolveWhen(when, new Date(NOW))).toEqual({ ok: true, due: "2026-12-27T07:00" });
 });
 
 describe("calendar days", () => {

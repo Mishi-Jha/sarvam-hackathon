@@ -100,7 +100,14 @@ function targetDay(when: When, today: number, year: number, month: number): numb
   }
 }
 
-export function resolveWhen(when: When, now: Date, { allowPast = false } = {}): Resolved {
+const SAID_TODAY = /\b(aaj|aj|today|tonight|abhi)\b|आज|अभी/i;
+
+export function resolveWhen(said: When, now: Date, { allowPast = false } = {}): Resolved {
+  // The model sometimes adds "today" to a bare "subah 7 baje". Trust the user's words instead.
+  const when: When =
+    said.day === "today" && !SAID_TODAY.test(said.phrase) && (said.part || said.hour !== undefined)
+      ? { ...said, day: "none" }
+      : said;
   const local = new Date(now.getTime() + IST_OFFSET_MS);
 
   if (when.day === "in_minutes") {
