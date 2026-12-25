@@ -12,7 +12,7 @@ export function PATCH(request: Request, { params }: { params: Promise<{ id: stri
   return handle(request, body, async ({ action }) => {
     const id = z.uuid().safeParse((await params).id);
     const sessionId = await currentSession();
-    if (!id.success || !sessionId) throw new RunError(404, "Yeh kaam nahi mila.");
+    if (!id.success || !sessionId) throw new RunError(404, "That task was not found.");
     const { count } = await db().task.updateMany({
       where: { id: id.data, sessionId, status: action === "undo" ? "done" : "pending" },
       data:
@@ -20,7 +20,7 @@ export function PATCH(request: Request, { params }: { params: Promise<{ id: stri
           ? { remindAt: new Date(Date.now() + SNOOZE_MS) }
           : { status: action === "done" ? "done" : "pending" },
     });
-    if (!count) throw new RunError(404, "Yeh kaam nahi mila.");
+    if (!count) throw new RunError(404, "That task was not found.");
     return { ok: true };
   });
 }

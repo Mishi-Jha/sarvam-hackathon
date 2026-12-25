@@ -9,10 +9,14 @@ export const todayIst = () => isoDay.format(new Date());
 
 export const formatTime = (due: string) => timeFormat.format(new Date(`${due}:00+05:30`));
 
-/** "Aaj, 9:00 pm" or "Sun, 27 Dec". Avoids "kal", which could mean either day. */
+const DAY_MS = 24 * 60 * 60_000;
+
+/** "Today, 9:00 pm", "Tomorrow" or "Sun, 27 Dec". */
 export function formatDue(due: string): string {
   const day = due.slice(0, 10);
-  const label = day === todayIst() ? "Aaj" : dayFormat.format(new Date(`${day}T00:00:00+05:30`));
+  const start = new Date(`${day}T00:00:00+05:30`);
+  const tomorrow = isoDay.format(new Date(Date.now() + DAY_MS));
+  const label = day === todayIst() ? "Today" : day === tomorrow ? "Tomorrow" : dayFormat.format(start);
   return due.length > 10 ? `${label}, ${formatTime(due)}` : label;
 }
 

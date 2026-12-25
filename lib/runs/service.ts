@@ -12,10 +12,10 @@ async function checkLimits(sessionId: string) {
   const total = (where: object) => db().agentRun.aggregate({ where, _sum: { llmCalls: true } });
   const [mine, everyone] = await Promise.all([total({ sessionId, createdAt }), total({ createdAt })]);
   if ((mine._sum.llmCalls ?? 0) >= limit("SESSION_DAILY_LLM_CALLS", 60)) {
-    throw new RunError(429, "Aaj ki limit poori ho gayi. Kal phir aana.");
+    throw new RunError(429, "You've reached today's limit. Come back tomorrow.");
   }
   if ((everyone._sum.llmCalls ?? 0) >= limit("GLOBAL_DAILY_LLM_CALLS", 800)) {
-    throw new RunError(429, "Demo ki aaj ki limit poori ho gayi. Kal phir try karo.");
+    throw new RunError(429, "The demo has reached today's limit. Try again tomorrow.");
   }
 }
 
@@ -33,7 +33,7 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
         where: { id: runId },
         data: {
           status: "needs_approval",
-          reply: "Plan ready hai. Ek baar dekh lo, theek hai?",
+          reply: "Your plan is ready. Does this look right?",
           plan: JSON.parse(JSON.stringify(pause.plan)),
         },
       });
@@ -44,7 +44,7 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
       }));
       return { id: runId, status: "needs_approval", plan };
     }
-    const reply = state.reply ?? "Ho gaya.";
+    const reply = state.reply ?? "Done.";
     // An approved plan keeps its items; a rejected one is emptied.
     const status = state.plan.length ? "done" : "rejected";
     await db().agentRun.update({ where: { id: runId }, data: { status, reply } });
@@ -77,6 +77,6 @@ export async function resumeRun(
     where: { id: runId, sessionId, status: resume.type === "answer" ? "needs_answer" : "needs_approval" },
     data: { status: "running" },
   });
-  if (!claimed.count) throw new RunError(409, "Yeh plan ab active nahi hai.");
+  if (!claimed.count) throw new RunError(409, "That plan is no longer active.");
   return advance(runId, new Command({ resume: resume.type === "answer" ? resume.text : resume }));
 }

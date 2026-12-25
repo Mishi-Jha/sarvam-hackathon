@@ -23,7 +23,7 @@ export function POST(request: Request, { params }: { params: Promise<{ id: strin
   return handle(request, body, async (resume) => {
     const id = z.uuid().safeParse((await params).id);
     const sessionId = await currentSession();
-    if (!id.success || !sessionId) throw new RunError(404, "Yeh plan nahi mila.");
+    if (!id.success || !sessionId) throw new RunError(404, "That plan was not found.");
     return resumeRun(sessionId, id.data, resume);
   });
 }

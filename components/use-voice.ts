@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const KEY = "doit-voice";
+const LANGUAGE_KEY = "doit-voice-language";
 const CHANGED = "doit-voice-changed";
 // A very short silent clip. Playing it during a tap lets iPhones play later replies.
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
@@ -10,9 +11,13 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener(CHANGED, onChange);
 }
 
+export type VoiceLanguage = "en" | "hi";
+const readLanguage = (): VoiceLanguage => (localStorage.getItem(LANGUAGE_KEY) === "hi" ? "hi" : "en");
+
 /** Plays spoken replies, one at a time. Text is always on screen too, so a failure here is silent. */
 export function useVoice() {
   const enabled = useSyncExternalStore(subscribe, () => localStorage.getItem(KEY) !== "off", () => true);
+  const language = useSyncExternalStore(subscribe, readLanguage, () => "en" as const);
   const audio = useRef<HTMLAudioElement | null>(null);
 
   const stop = useCallback(() => audio.current?.pause(), []);
@@ -21,12 +26,27 @@ export function useVoice() {
     audio.current = new Audio(SILENCE);
     audio.current.play().catch(() => {});
   }, []);
-  const play = useCallback((url: string) => {
-    if (localStorage.getItem(KEY) === "off") return;
+  const start = useCallback((url: string) => {
     audio.current ??= new Audio();
     audio.current.src = url;
     audio.current.play().catch(() => {});
   }, []);
+  /** Speaks a server route in the chosen language, unless spoken replies are off. */
+  const play = useCallback(
+    (route: string) => {
+      if (localStorage.getItem(KEY) !== "off") start(`${route}?lang=${readLanguage()}`);
+    },
+    [start],
+  );
+  /** Changes the language and plays a short sample, stored with the app so it costs nothing. */
+  const setLanguage = useCallback(
+    (next: VoiceLanguage) => {
+      localStorage.setItem(LANGUAGE_KEY, next);
+      window.dispatchEvent(new Event(CHANGED));
+      if (localStorage.getItem(KEY) !== "off") start(`/voice/${next}.mp3`);
+    },
+    [start],
+  );
   const toggle = useCallback(() => {
     localStorage.setItem(KEY, enabled ? "off" : "on");
     if (enabled) audio.current?.pause();
@@ -34,7 +54,7 @@ export function useVoice() {
   }, [enabled]);
 
   useEffect(() => stop, [stop]);
-  return { enabled, play, stop, unlock, toggle };
+  return { enabled, language, play, setLanguage, stop, unlock, toggle };
 }
 
 // Saaras accepts at most 30 seconds, so stop a little earlier.
@@ -62,7 +82,7 @@ export function useRecorder() {
   async function start(onAudio: (audio: Blob) => void, onError: (message: string) => void) {
     if (starting || current.current) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      onError("Is browser mein mic nahi chalta. Likh kar bata do.");
+      onError("The mic doesn't work in this browser. Type instead.");
       return;
     }
     setStarting(true);
@@ -94,8 +114,8 @@ export function useRecorder() {
     } catch (error) {
       onError(
         (error as Error).name === "NotAllowedError"
-          ? "Mic ki permission do, ya likh kar bata do."
-          : "Mic nahi mila. Likh kar bata do.",
+          ? "Allow the mic, or type instead."
+          : "No mic found. Type instead.",
       );
     } finally {
       setStarting(false);

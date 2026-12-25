@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { friendly, RunError } from "@/lib/runs/errors";
 import { DAY_MS, limit } from "@/lib/runs/limits";
-import { speak, transcribe } from "@/lib/sarvam/speech";
+import { speak, transcribe, VOICE_LANGUAGES, type VoiceLanguage } from "@/lib/sarvam/speech";
 
 /** Checks the daily limits, then counts this call. */
 async function spend(sessionId: string, kind: "listen" | "speak") {
@@ -12,7 +12,7 @@ async function spend(sessionId: string, kind: "listen" | "speak") {
     db().voiceCall.count({ where: { createdAt } }),
   ]);
   if (mine >= limit("SESSION_DAILY_VOICE_CALLS", 60) || everyone >= limit("GLOBAL_DAILY_VOICE_CALLS", 300)) {
-    throw new RunError(429, "Aaj ki voice limit poori ho gayi. Likh kar bata sakte ho.");
+    throw new RunError(429, "You've reached today's voice limit. You can still type.");
   }
   await db().voiceCall.create({ data: { sessionId, kind } });
 }
@@ -22,17 +22,23 @@ export async function listen(sessionId: string, audio: Blob): Promise<string> {
   const text = await transcribe(audio).catch((error) => {
     console.error("transcribe failed", (error as Error).message);
     if ((error as { statusCode?: number }).statusCode === 400) {
-      throw new RunError(422, "Recording samajh nahi aayi. Phir se bolo?");
+      throw new RunError(422, "That recording didn't work. Try again?");
     }
     throw friendly(error);
   });
-  if (!text) throw new RunError(422, "Kuch sunai nahi diya. Phir se bolo?");
+  if (!text) throw new RunError(422, "I didn't hear anything. Try again?");
   return text.slice(0, 500);
 }
 
-export async function say(sessionId: string, text: string): Promise<Response> {
+/** The language asked for in ?lang=, or English. */
+export function languageOf(request: Request): VoiceLanguage {
+  const lang = new URL(request.url).searchParams.get("lang");
+  return VOICE_LANGUAGES.find((l) => l === lang) ?? "en";
+}
+
+export async function say(sessionId: string, text: string, language: VoiceLanguage): Promise<Response> {
   await spend(sessionId, "speak");
-  const audio = await speak(text).catch((error) => {
+  const audio = await speak(text, language).catch((error) => {
     console.error("speak failed", (error as Error).message);
     throw friendly(error);
   });

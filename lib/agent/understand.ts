@@ -22,7 +22,7 @@ export type Understanding = {
   failed: boolean;
 };
 
-const FALLBACK = "Samajh nahi aaya. Thoda alag tarike se bataoge?";
+const FALLBACK = "I didn't get that. Could you say it another way?";
 
 type Checked = { ok: true; call: PlannedCall } | { ok: false; error: string };
 

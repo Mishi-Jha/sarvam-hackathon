@@ -26,7 +26,7 @@ describe("buildPlan", () => {
       [],
     );
     expect(result.plan).toEqual([]);
-    expect(result.question?.options).toContain("Aane wala kal");
+    expect(result.question?.options).toContain("Tomorrow");
   });
   it("marks tools that are not built", () => {
     const { plan } = buildPlan([{ tool: "prepare_upi", args: { contact: "Bhai", amount: 500 }, due: null }], []);

@@ -36,16 +36,16 @@ function askWhen(reason: AskReason, title: string, when: When): Question {
   switch (reason) {
     case "kal_parso_direction":
       return when.day === "parso"
-        ? { text: `"${title}": parso matlab aane wala ya beeta hua?`, options: ["Aane wala parso", "Beeta hua parso"] }
-        : { text: `"${title}": kal matlab aane wala ya beeta hua?`, options: ["Aane wala kal", "Beeta hua kal"] };
+        ? { text: `"${title}": did you mean the day after tomorrow or the day before yesterday?`, options: ["Day after tomorrow", "Day before yesterday"] }
+        : { text: `"${title}": did you mean tomorrow or yesterday?`, options: ["Tomorrow", "Yesterday"] };
     case "in_past":
-      return { text: `"${title}": yeh time nikal chuka hai. Ab kab karna hai?`, options: ["Aaj", "Aane wala kal", "Bina date ke rakho"] };
+      return { text: `"${title}": that time has passed. When should it be?`, options: ["Today", "Tomorrow", "Keep it without a date"] };
     case "unsure":
-      return { text: `"${title}": "${when.phrase}" pakka maan lun?`, options: ["Haan, pakka", "Bina time ke rakho"] };
+      return { text: `"${title}": should I go with "${when.phrase}"?`, options: ["Yes, that works", "Keep it without a time"] };
     case "invalid_date":
-      return { text: `"${title}": yeh date calendar mein nahi hai. Sahi date kya hai?`, options: [] };
+      return { text: `"${title}": that date doesn't exist. What's the right one?`, options: [] };
     case "vague":
-      return { text: `"${title}": kis din karna hai?`, options: ["Aaj", "Aane wala kal", "Bina date ke rakho"] };
+      return { text: `"${title}": which day?`, options: ["Today", "Tomorrow", "Keep it without a date"] };
   }
 }
 
@@ -61,17 +61,17 @@ export function buildPlan(
 
     if (typeof args.task === "string") {
       if (!tasks.length) {
-        return { plan: [], question: { text: "Abhi koi pending kaam nahi hai. Naya kaam batao?", options: [] } };
+        return { plan: [], question: { text: "You have no open tasks yet. Want to add one?", options: [] } };
       }
       const found = findTask(args.task, tasks);
       if (found.length !== 1) {
         const choices = (found.length ? found : tasks).slice(0, 4).map((t) => t.title);
-        return { plan: [], question: { text: "Kaunse kaam ki baat kar rahe ho?", options: [...new Set(choices)] } };
+        return { plan: [], question: { text: "Which task do you mean?", options: [...new Set(choices)] } };
       }
       target = found[0];
     }
 
-    const title = String(target?.title ?? args.title ?? args.contact ?? "Kaam ki list");
+    const title = String(target?.title ?? args.title ?? args.contact ?? "Your tasks");
     if (due && !due.ok) {
       return { plan: [], question: askWhen(due.reason, title, args.when as When) };
     }
@@ -85,9 +85,9 @@ export function buildPlan(
       requiresApproval: tool.requiresApproval,
       available: tool.available,
       note: !tool.available
-        ? "Yeh feature abhi ready nahi hai."
+        ? "This feature isn't ready yet."
         : args.repeats
-          ? "Abhi repeat nahi hota. Yeh sirf ek baar ke liye save hoga."
+          ? "Repeating isn't supported, so this is saved once."
           : null,
     });
   }

@@ -9,10 +9,10 @@ export const maxDuration = 60;
 
 export function POST(request: Request) {
   return respond(async () => {
-    if (Number(request.headers.get("content-length")) > MAX_BYTES) throw new RunError(413, "Recording bahut lambi hai.");
+    if (Number(request.headers.get("content-length")) > MAX_BYTES) throw new RunError(413, "That recording is too long.");
     const audio = (await request.formData().catch(() => null))?.get("audio");
     if (!(audio instanceof Blob) || !audio.type.startsWith("audio/") || !audio.size || audio.size > MAX_BYTES) {
-      throw new RunError(400, "Recording theek se nahi aayi. Phir se bolo?");
+      throw new RunError(400, "That recording didn't come through. Try again?");
     }
     return Response.json({ text: await listen(await ensureSession(), audio) });
   });

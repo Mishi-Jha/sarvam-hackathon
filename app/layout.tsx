@@ -19,7 +19,7 @@ export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="hi-Latn" className={`${mukta.variable} ${baloo.variable}`}>
+    <html lang="en" className={`${mukta.variable} ${baloo.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -28,7 +28,7 @@ export type Approval = { approved: false } | { approved: true; edits: Edit[] };
 
 async function understandNode(state: S): Promise<Partial<S>> {
   if (state.turns.filter((t) => t.role === "user").length > MAX_USER_TURNS) {
-    return { reply: "Baat ulajh gayi. Ek baar phir se, naye message mein batao." };
+    return { reply: "We got a bit tangled. Tell me again in a new message." };
   }
   const tasks = await db().task.findMany({
     where: { sessionId: state.sessionId, status: "pending" },
@@ -48,7 +48,7 @@ async function understandNode(state: S): Promise<Partial<S>> {
   });
   const { plan, question } = result.calls.length
     ? buildPlan(result.calls, tasks)
-    : { plan: [], question: { text: result.reply ?? "Thoda aur batao?", options: [] } };
+    : { plan: [], question: { text: result.reply ?? "Could you tell me a little more?", options: [] } };
   return { plan, question, turns: question ? [{ role: "assistant", content: question.text }] : [] };
 }
 
@@ -65,7 +65,7 @@ function clarifyNode(state: S): Partial<S> {
 
 function approveNode(state: S): Partial<S> {
   const decision = interrupt<Pause, Approval>({ kind: "approval", plan: state.plan });
-  if (!decision.approved) return { plan: [], reply: "Theek hai, kuch nahi badla." };
+  if (!decision.approved) return { plan: [], reply: "Okay, nothing was changed." };
 
   const edits = new Map(decision.edits.map((e) => [e.index, e]));
   const plan = state.plan.flatMap((item, index) => {
@@ -76,7 +76,7 @@ function approveNode(state: S): Partial<S> {
     const title = edit.title ?? item.title;
     return [{ ...item, title, due: edit.due === undefined ? item.due : edit.due, args: { ...item.args, title } }];
   });
-  return { plan, reply: plan.length ? null : "Theek hai, kuch nahi badla." };
+  return { plan, reply: plan.length ? null : "Okay, nothing was changed." };
 }
 
 async function actNode(state: S): Promise<Partial<S>> {
@@ -97,21 +97,21 @@ async function actNode(state: S): Promise<Partial<S>> {
       await db().toolResult.create({ data: { ...log, ok: true, result: JSON.parse(JSON.stringify(result)) } });
       if (item.tool === "create_task") created++;
       else if (item.tool === "list_tasks") done.push(describeList(result as { title: string }[]));
-      else if (item.tool === "set_reminder") done.push(`"${item.title}" ka reminder ${formatDue(remindAt!)} ka set hai.`);
-      else done.push(`"${item.title}" ${item.args.status === "done" ? "ho gaya. Badhiya!" : "update ho gaya."}`);
+      else if (item.tool === "set_reminder") done.push(`Reminder for "${item.title}" set: ${formatDue(remindAt!)}.`);
+      else done.push(item.args.status === "done" ? `"${item.title}" is done. Nice work!` : `"${item.title}" is updated.`);
     } catch (error) {
       await db().toolResult.create({ data: { ...log, ok: false, error: (error as Error).message } });
-      failed.push(`"${item.title}" nahi ho paya.`);
+      failed.push(`"${item.title}" didn't work.`);
     }
   }
-  if (created) done.unshift(`${created} kaam save ho ${created === 1 ? "gaya" : "gaye"}.`);
+  if (created) done.unshift(`${created} ${created === 1 ? "task" : "tasks"} saved.`);
   return { reply: [...done, ...failed].join("\n") };
 }
 
 function describeList(tasks: { title: string }[]) {
   return tasks.length
-    ? `${tasks.length} kaam:\n${tasks.map((t) => `• ${t.title}`).join("\n")}`
-    : "Is hisaab se koi kaam nahi hai.";
+    ? `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}:\n${tasks.map((t) => `• ${t.title}`).join("\n")}`
+    : "Nothing on your list for that.";
 }
 
 function build() {

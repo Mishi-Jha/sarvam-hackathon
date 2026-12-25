@@ -3,10 +3,10 @@ import { db } from "@/lib/db";
 import { RunError } from "@/lib/runs/errors";
 import { respond } from "@/lib/runs/http";
 import { currentSession } from "@/lib/session";
-import { say } from "@/lib/voice/service";
+import { languageOf, say } from "@/lib/voice/service";
 
 /** Speaks a reminder that is due. */
-export function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   return respond(async () => {
     const id = z.uuid().safeParse((await params).id);
     const sessionId = await currentSession();
@@ -16,7 +16,7 @@ export function GET(_request: Request, { params }: { params: Promise<{ id: strin
             where: { id: id.data, sessionId, status: "pending", remindAt: { lte: new Date() } },
           })
         : null;
-    if (!task) throw new RunError(404, "Abhi koi reminder nahi hai.");
-    return say(task.sessionId, `Suno, yaad dila rahi hoon: ${task.title}. Chalo, abhi shuru karte hain?`);
+    if (!task) throw new RunError(404, "No reminder is due.");
+    return say(task.sessionId, `Hey, it's time for: ${task.title}. Shall we start now?`, languageOf(request));
   });
 }
