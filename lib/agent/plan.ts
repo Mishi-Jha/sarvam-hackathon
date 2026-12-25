@@ -1,3 +1,4 @@
+import { isDeadline } from "@/lib/dates/reminder";
 import type { AskReason } from "@/lib/dates/resolve";
 import type { When } from "@/lib/dates/when";
 import { registry } from "@/lib/tools/registry";
@@ -11,6 +12,8 @@ export type PlanItem = {
   args: Record<string, unknown>;
   title: string;
   due: string | null;
+  /** Changes the default reminder time. */
+  deadline: boolean;
   taskId: string | null;
   requiresApproval: boolean;
   available: boolean;
@@ -77,6 +80,7 @@ export function buildPlan(
       args,
       title,
       due: due?.due ?? null,
+      deadline: args.when ? isDeadline((args.when as When).phrase) : false,
       taskId: target?.id ?? null,
       requiresApproval: tool.requiresApproval,
       available: tool.available,

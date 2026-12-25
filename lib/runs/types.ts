@@ -3,6 +3,7 @@ export type PlanItemView = {
   tool: string;
   title: string;
   due: string | null;
+  deadline: boolean;
   available: boolean;
   note: string | null;
   status: string | null;
@@ -14,4 +15,6 @@ export type RunView =
   | { id: string; status: "needs_approval"; plan: PlanItemView[] }
   | { id: string; status: "done"; reply: string };
 
-export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null };
+export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null; remindAt: string | null };
+
+export type TaskAction = "done" | "undo" | "snooze";

@@ -6,7 +6,7 @@ import { whenSchema } from "@/lib/dates/when";
 export type ToolContext = { sessionId: string };
 
 /** A validated call whose date and target task have been worked out in code. */
-export type ResolvedCall<Args> = { args: Args; due: string | null; taskId: string | null };
+export type ResolvedCall<Args> = { args: Args; due: string | null; taskId: string | null; remindAt: string | null };
 
 export type Tool<S extends z.ZodType = z.ZodType> = {
   name: string;
@@ -40,8 +40,10 @@ const tools: Tool[] = [
     }),
     requiresApproval: true,
     available: true,
-    execute: ({ args, due }, { sessionId }) =>
-      db().task.create({ data: { sessionId, title: args.title, ...dueToDb(due) } }),
+    execute: ({ args, due, remindAt }, { sessionId }) =>
+      db().task.create({
+        data: { sessionId, title: args.title, ...dueToDb(due), remindAt: dueToDb(remindAt).dueAt },
+      }),
   }),
   defineTool({
     name: "update_task",
@@ -57,12 +59,16 @@ const tools: Tool[] = [
       .refine((a) => a.status || a.title || a.when, "Give at least one of status, title or when"),
     requiresApproval: true,
     available: true,
-    execute: async ({ args, due, taskId }, { sessionId }) => {
+    execute: async ({ args, due, taskId, remindAt }, { sessionId }) => {
       if (!taskId) throw new Error("No matching task.");
       // The sessionId filter stops one user from changing another user's task.
       const { count } = await db().task.updateMany({
         where: { id: taskId, sessionId },
-        data: { status: args.status, title: args.title, ...(args.when ? dueToDb(due) : {}) },
+        data: {
+          status: args.status,
+          title: args.title,
+          ...(args.when ? { ...dueToDb(due), remindAt: dueToDb(remindAt).dueAt } : {}),
+        },
       });
       if (!count) throw new Error("The task no longer exists.");
       return { taskId };
@@ -95,8 +101,16 @@ const tools: Tool[] = [
       "Set or change the reminder time of a task that ALREADY exists. For something new, use create_task with 'when'.",
     schema: z.strictObject({ task: taskRef, when: whenSchema }),
     requiresApproval: true,
-    available: false,
-    execute: notBuilt,
+    available: true,
+    execute: async ({ taskId, remindAt }, { sessionId }) => {
+      if (!taskId || !remindAt) throw new Error("No matching task or time.");
+      const { count } = await db().task.updateMany({
+        where: { id: taskId, sessionId, status: "pending" },
+        data: { remindAt: dueToDb(remindAt).dueAt },
+      });
+      if (!count) throw new Error("The task is no longer pending.");
+      return { taskId, remindAt };
+    },
   }),
   defineTool({
     name: "prepare_upi",

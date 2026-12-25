@@ -30,6 +30,8 @@ model Task {
   /// Midnight IST when dueHasTime is false.
   dueAt      DateTime?
   dueHasTime Boolean    @default(false)
+  /// The reminder shows from this moment until the user acts on the task.
+  remindAt   DateTime?
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
 

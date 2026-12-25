@@ -2,16 +2,9 @@ import "server-only";
 import { Command } from "@langchain/langgraph";
 import { db } from "@/lib/db";
 import { agentGraph, type Approval, type Pause } from "@/lib/agent/graph";
+import { friendly, RunError } from "./errors";
+import { DAY_MS, limit } from "./limits";
 import type { RunView } from "./types";
-
-export class RunError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-  }
-}
-
-const DAY_MS = 24 * 60 * 60_000;
-const limit = (name: string, fallback: number) => Number(process.env[name]) || fallback;
 
 /** Protects the shared Sarvam credits, since anyone with the link can use the app. */
 async function checkLimits(sessionId: string) {
@@ -26,29 +19,26 @@ async function checkLimits(sessionId: string) {
   }
 }
 
-function friendly(error: unknown): RunError {
-  const status = (error as { statusCode?: number }).statusCode;
-  if (status === 429 || status === 503) return new RunError(503, "Sarvam abhi busy hai. Thodi der mein phir try karo.");
-  if (status === 402 || status === 403) return new RunError(502, "Sarvam se connect nahi ho paya. API key ya credits check karo.");
-  return new RunError(502, "Kuch gadbad ho gayi. Phir se try karo.");
-}
-
 async function advance(runId: string, input: Parameters<ReturnType<typeof agentGraph>["invoke"]>[0]): Promise<RunView> {
   try {
     const state = await agentGraph().invoke(input, { configurable: { thread_id: runId } });
     const pause = (state as { __interrupt__?: { value: Pause }[] }).__interrupt__?.[0]?.value;
 
     if (pause?.kind === "question") {
-      await db().agentRun.update({ where: { id: runId }, data: { status: "needs_answer" } });
+      await db().agentRun.update({ where: { id: runId }, data: { status: "needs_answer", reply: pause.question.text } });
       return { id: runId, status: "needs_answer", question: pause.question };
     }
     if (pause?.kind === "approval") {
       await db().agentRun.update({
         where: { id: runId },
-        data: { status: "needs_approval", plan: JSON.parse(JSON.stringify(pause.plan)) },
+        data: {
+          status: "needs_approval",
+          reply: "Plan ready hai. Ek baar dekh lo, theek hai?",
+          plan: JSON.parse(JSON.stringify(pause.plan)),
+        },
       });
-      const plan = pause.plan.map(({ tool, args, title, due, available, note }) => ({
-        tool, title, due, available, note,
+      const plan = pause.plan.map(({ tool, args, title, due, deadline, available, note }) => ({
+        tool, title, due, deadline, available, note,
         status: typeof args.status === "string" ? args.status : null,
         newTitle: tool === "update_task" && typeof args.title === "string" ? args.title : null,
       }));

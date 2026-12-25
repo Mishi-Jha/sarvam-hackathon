@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { isDue } from "@/lib/dates/due";
 import { handle } from "@/lib/runs/http";
-import { resumeRun, RunError } from "@/lib/runs/service";
+import { RunError } from "@/lib/runs/errors";
+import { resumeRun } from "@/lib/runs/service";
 import { currentSession } from "@/lib/session";
 
 const edit = z.strictObject({

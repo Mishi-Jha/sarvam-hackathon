@@ -1,6 +1,8 @@
 import "server-only";
 import { Annotation, END, interrupt, START, StateGraph } from "@langchain/langgraph";
 import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
+import { formatDue } from "@/lib/dates/format";
+import { reminderFor } from "@/lib/dates/reminder";
 import { db } from "@/lib/db";
 import { chatWithTools } from "@/lib/sarvam/chat";
 import { registry } from "@/lib/tools/registry";
@@ -87,13 +89,15 @@ async function actNode(state: S): Promise<Partial<S>> {
       failed.push(`"${item.title}": ${item.note}`);
       continue;
     }
-    const call = { args: item.args, due: item.due, taskId: item.taskId };
+    const remindAt = reminderFor(item.due, item.deadline, new Date());
+    const call = { args: item.args, due: item.due, taskId: item.taskId, remindAt };
     const log = { runId: state.runId, tool: item.tool, args: JSON.parse(JSON.stringify(call)) };
     try {
       const result = await registry.get(item.tool)!.execute(call, { sessionId: state.sessionId });
       await db().toolResult.create({ data: { ...log, ok: true, result: JSON.parse(JSON.stringify(result)) } });
       if (item.tool === "create_task") created++;
       else if (item.tool === "list_tasks") done.push(describeList(result as { title: string }[]));
+      else if (item.tool === "set_reminder") done.push(`"${item.title}" ka reminder ${formatDue(remindAt!)} ka set hai.`);
       else done.push(`"${item.title}" ${item.args.status === "done" ? "ho gaya. Badhiya!" : "update ho gaya."}`);
     } catch (error) {
       await db().toolResult.create({ data: { ...log, ok: false, error: (error as Error).message } });
