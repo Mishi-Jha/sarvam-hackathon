@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { dayRange, dueToDb } from "@/lib/dates/due";
 import { whenSchema } from "@/lib/dates/when";
@@ -63,6 +64,7 @@ const tools: Tool[] = [
         where: { id: taskId, sessionId },
         data: {
           status: args.status,
+          doneAt: args.status ? (args.status === "done" ? await sessionNow(sessionId) : null) : undefined,
           title: args.title,
           ...(args.when ? { ...dueToDb(due), remindAt: dueToDb(remindAt).dueAt } : {}),
         },

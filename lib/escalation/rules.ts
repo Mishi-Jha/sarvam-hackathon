@@ -26,6 +26,8 @@ type Rule = {
   smallStep: string | null;
   /** True when a drafted message to someone can remove the block. It then replaces the small task. */
   draftsMessage?: boolean;
+  /** True when hearing this reason again and again suggests the reminder comes at the wrong time of day. */
+  tryAnotherTime?: boolean;
   /** When the small task is due: minutes from now, or the next time the clock shows this. */
   start: { inMinutes: number } | { at: string };
   /** Asked once before suggesting anything. */
@@ -36,6 +38,7 @@ export const RULES: Record<Reason, Rule> = {
   boring: {
     means: "The task is dull, tedious or unpleasant, but they know how to do it.",
     smallStep: "The same task for just 5 minutes, after which they may stop. Example: 'Work on the report for 5 minutes'.",
+    tryAnotherTime: true,
     start: { inMinutes: 5 },
     askFirst: null,
   },
@@ -48,6 +51,7 @@ export const RULES: Record<Reason, Rule> = {
   no_time: {
     means: "They are busy, travelling, tired from work, or say they will do it at another time.",
     smallStep: "A 10 minute version of the task. Example: 'Spend 10 minutes on the report'.",
+    tryAnotherTime: true,
     start: { at: "21:00" },
     askFirst: null,
   },
@@ -64,6 +68,17 @@ export const RULES: Record<Reason, Rule> = {
     start: { inMinutes: 5 },
     askFirst: { text: "That's okay. Is this still important to you?", options: ["Yes, move it to tomorrow", "No, drop it"] },
   },
+};
+
+/** When the same reason keeps coming back. */
+export const PATTERN = {
+  /** Point it out from this many times. */
+  repeats: 3,
+  /** How far back to look. */
+  days: 30,
+  /** Finished tasks needed before trusting the time the user usually finishes things. */
+  finished: 3,
+  times: { morning: "08:00", afternoon: "14:00", evening: "18:00", night: "21:00" },
 };
 
 /** The original task is kept, and its reminder moves to this time on the next day. */

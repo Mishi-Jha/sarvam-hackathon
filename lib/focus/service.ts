@@ -44,10 +44,11 @@ export async function finishFocus(sessionId: string, id: string, action: FocusAc
   if (!claimed.count) throw new RunError(409, "That session has already ended.");
   const { taskId } = await db().focusSession.findUniqueOrThrow({ where: { id } });
   if (action === "more") return startFocus(sessionId, taskId);
-  const remindAt = dueToDb(reminderTomorrow(await sessionNow(sessionId))).dueAt;
+  const now = await sessionNow(sessionId);
+  const remindAt = dueToDb(reminderTomorrow(now)).dueAt;
   await db().task.updateMany({
     where: { id: taskId, sessionId, status: "pending" },
-    data: action === "done" ? { status: "done" } : { remindAt },
+    data: action === "done" ? { status: "done", doneAt: now } : { remindAt },
   });
   return null;
 }

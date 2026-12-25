@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import type { MessageStatus } from "@/lib/generated/prisma/enums";
 import { RunError } from "@/lib/runs/errors";
@@ -22,12 +23,13 @@ export function PATCH(request: Request, { params }: { params: Promise<{ id: stri
     const sessionId = await currentSession();
     if (!id.success || !sessionId) throw new RunError(404, "That message was not found.");
     const { from, to } = MOVES[action];
+    const now = await sessionNow(sessionId);
     await db().$transaction(async (tx) => {
       const { count } = await tx.message.updateMany({ where: { id: id.data, sessionId, status: { in: from } }, data: { status: to } });
       if (!count) throw new RunError(409, "That message has already changed. Load the page again.");
       if (action !== "finished") return;
       const { taskId } = await tx.message.findUniqueOrThrow({ where: { id: id.data } });
-      await tx.task.updateMany({ where: { id: taskId, sessionId }, data: { status: "done" } });
+      await tx.task.updateMany({ where: { id: taskId, sessionId }, data: { status: "done", doneAt: now } });
     });
     return { ok: true };
   });

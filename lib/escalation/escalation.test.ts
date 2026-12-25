@@ -25,6 +25,8 @@ describe("propose", () => {
     expect(plan({ reason: "boring" })).toEqual(expected);
     expect(plan({ reason: "confused" })).toEqual(expected);
   });
+  it("moves the original to a better time when there is a pattern", () =>
+    expect(propose(says({}), task, NOW, false, "08:00").plan[1].due).toBe("2026-12-27T08:00"));
   it("gives no_time a slot at 9 pm, tonight or tomorrow", () => {
     expect(plan({ reason: "no_time" })[0][2]).toBe("2026-12-26T21:00");
     const late = plan({ reason: "no_time" }, new Date("2026-12-26T22:00:00+05:30"));

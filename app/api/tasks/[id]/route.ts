@@ -14,12 +14,13 @@ export function PATCH(request: Request, { params }: { params: Promise<{ id: stri
     const id = z.uuid().safeParse((await params).id);
     const sessionId = await currentSession();
     if (!id.success || !sessionId) throw new RunError(404, "That task was not found.");
+    const now = await sessionNow(sessionId);
     const { count } = await db().task.updateMany({
       where: { id: id.data, sessionId, status: action === "undo" ? "done" : "pending" },
       data:
         action === "snooze"
-          ? { remindAt: new Date((await sessionNow(sessionId)).getTime() + SNOOZE_MS) }
-          : { status: action === "done" ? "done" : "pending" },
+          ? { remindAt: new Date(now.getTime() + SNOOZE_MS) }
+          : action === "done" ? { status: "done", doneAt: now } : { status: "pending", doneAt: null },
     });
     if (!count) throw new RunError(404, "That task was not found.");
     return { ok: true };

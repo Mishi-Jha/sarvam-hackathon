@@ -39,6 +39,8 @@ model Task {
   dueHasTime Boolean    @default(false)
   /// The reminder shows from this moment until the user acts on the task.
   remindAt   DateTime?
+  /// When the user finished it, on their own clock.
+  doneAt     DateTime?
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   messages   Message[]
@@ -71,6 +73,8 @@ model AgentRun {
   blockedTaskId String?      @db.Uuid
   /// The reason the agent chose: boring, confused, no_time, scared or other.
   reason        String?
+  /// When the ignored reminder came, to notice times of day that never work.
+  ignoredAt     DateTime?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
   results       ToolResult[]

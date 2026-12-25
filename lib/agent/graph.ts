@@ -2,11 +2,13 @@ import "server-only";
 import { Annotation, END, interrupt, START, StateGraph } from "@langchain/langgraph";
 import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 import { sessionNow } from "@/lib/clock";
-import { formatDue } from "@/lib/dates/format";
+import { formatDue, istNow } from "@/lib/dates/format";
 import { reminderFor } from "@/lib/dates/reminder";
 import { db, pool } from "@/lib/db";
 import { diagnose } from "@/lib/escalation/diagnose";
+import { findPattern } from "@/lib/escalation/pattern";
 import { propose } from "@/lib/escalation/propose";
+import { PATTERN, type Reason } from "@/lib/escalation/rules";
 import { chatWithTools } from "@/lib/sarvam/chat";
 import { formatRupees } from "@/lib/upi/upi";
 import { registry } from "@/lib/tools/registry";
@@ -71,6 +73,17 @@ async function understandNode(state: S): Promise<Partial<S>> {
   return { plan, question, turns: question ? asking(question) : [] };
 }
 
+/** Looks back at this user's own answers and finished tasks. The current run is already saved, so it counts too. */
+async function lookForPattern(sessionId: string, reason: Reason, now: Date) {
+  const since = new Date(now.getTime() - PATTERN.days * 24 * 60 * 60_000);
+  const [ignored, finished] = await Promise.all([
+    db().agentRun.findMany({ where: { sessionId, reason, ignoredAt: { gte: since } }, select: { ignoredAt: true } }),
+    db().task.findMany({ where: { sessionId, status: "done", doneAt: { gte: since } }, select: { doneAt: true } }),
+  ]);
+  const hour = (date: Date) => Number(istNow(date.getTime()).slice(11, 13));
+  return findPattern(reason, ignored.map((r) => hour(r.ignoredAt!)), finished.map((t) => hour(t.doneAt!)));
+}
+
 /** Works out why an ignored task is stuck, then applies the rule for that reason. */
 async function diagnoseNode(state: S): Promise<Partial<S>> {
   if (tangled(state)) return { reply: TANGLED };
@@ -89,9 +102,11 @@ async function diagnoseNode(state: S): Promise<Partial<S>> {
     return { question, turns: asking(question) };
   }
   await db().agentRun.update({ where: { id: state.runId }, data: { reason: result.reason } });
+  const now = await sessionNow(state.sessionId);
+  const pattern = result.action === "keep" && !result.when ? await lookForPattern(state.sessionId, result.reason, now) : null;
   const alreadyAsked = state.turns.some((t) => t.role === "assistant");
-  const { plan, question } = propose(result, task, await sessionNow(state.sessionId), alreadyAsked);
-  return { plan, question, message: result.message, turns: question ? asking(question) : [] };
+  const { plan, question } = propose(result, task, now, alreadyAsked, pattern?.time);
+  return { plan, question, message: pattern ? `${result.message} ${pattern.message}` : result.message, turns: question ? asking(question) : [] };
 }
 
 const firstStep = (state: S) => (state.blockedTaskId ? "diagnose" : "understand");

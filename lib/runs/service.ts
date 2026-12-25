@@ -89,7 +89,7 @@ export async function startBlockerRun(sessionId: string, taskId: string, input: 
     throw new RunError(409, "That task isn't waiting for an answer.");
   }
   await checkLimits(sessionId);
-  const run = await db().agentRun.create({ data: { sessionId, input, blockedTaskId: taskId } });
+  const run = await db().agentRun.create({ data: { sessionId, input, blockedTaskId: taskId, ignoredAt: task.remindAt } });
   return advance(run.id, { runId: run.id, sessionId, blockedTaskId: taskId, turns: [{ role: "user", content: input }] });
 }
 

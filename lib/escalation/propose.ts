@@ -30,6 +30,8 @@ export function propose(
   task: OpenTask,
   now: Date,
   alreadyAsked: boolean,
+  /** A better time of day for the original task, when a pattern was found. */
+  betterTime: string = ORIGINAL_REMINDER_AT,
 ): { plan: PlanItem[]; question: Question | null } {
   if (diagnosis.action !== "keep") {
     const status = diagnosis.action === "done" ? "done" : "cancelled";
@@ -40,7 +42,7 @@ export function propose(
   // Someone who says when they will do it needs a new reminder, not a smaller task.
   const said = diagnosis.when ? resolveWhen({ ...diagnosis.when, direction: "future" }, now) : null;
   const theirTime = said?.ok ? reminderFor(said.due, false, now) : null;
-  const morningAfter = (day: string) => `${dayAfter(day)}T${ORIGINAL_REMINDER_AT}`;
+  const morningAfter = (day: string) => `${dayAfter(day)}T${betterTime}`;
   const today = istNow(now.getTime()).slice(0, 10);
   // The message is the way past the fear, so it comes first even when they also name a time.
   if (rule.draftsMessage && diagnosis.draft) {
