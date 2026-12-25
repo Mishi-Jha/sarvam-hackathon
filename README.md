@@ -83,6 +83,8 @@ message -> understand -> clarify (pause: ask the user) -> back to understand
   cannot save tasks twice. Every run and tool result is logged in Postgres.
 - [lib/dates/reminder.ts](lib/dates/reminder.ts) picks the reminder time: the time you said, else 9:00, or 18:00
   for a deadline ("Friday tak").
+- [components/sky.tsx](components/sky.tsx) draws the header: the sky over India at this hour, with a sun or moon that
+  listens, thinks, talks, worries about an ignored task and cheers when you finish one.
 - The app's text is in English. You can speak Hindi, Hinglish or English, and choose in Settings whether replies
   are spoken in English or Hindi. Task titles stay in your own words.
 - Recordings are sent to Sarvam and not stored. The speech routes only read out saved replies, so nobody can
