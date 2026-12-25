@@ -35,6 +35,7 @@ Pick the reason that fits their latest answer best:
 ${reasons}
 
 - Write small_step in the same language and script as the task title, and name the task's subject so it makes sense alone.
+- Write message in English only, even when they speak Hindi or Hinglish. Example: "Waiting for papers is frustrating."
 - Never blame or lecture. Never invent facts about the task.
 - "kal karunga" is no_time with when.day "kal" and direction "future".
 - Always answer by calling report_blocker once.`;

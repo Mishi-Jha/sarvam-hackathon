@@ -38,7 +38,7 @@ export const RULES: Record<Reason, Rule> = {
     askFirst: null,
   },
   confused: {
-    means: "They do not know how to do it or where to begin, or it feels too big.",
+    means: "They say they do not know how to do the task or where to begin, or that it feels too big.",
     smallStep: "Only the very first physical action, doable in 2 minutes. Example: 'Open the report file and write the title'.",
     start: { inMinutes: 5 },
     askFirst: null,
@@ -50,7 +50,7 @@ export const RULES: Record<Reason, Rule> = {
     askFirst: null,
   },
   other: {
-    means: "Anything else, such as not feeling like it, fear, waiting for someone, or an unclear answer.",
+    means: "Anything else, such as not feeling like it, fear, waiting for someone, or no clear reason. 'Pata nahi, bas aise hi' (don't know, just because) is this.",
     smallStep: null,
     start: { inMinutes: 5 },
     askFirst: { text: "That's okay. Is this still important to you?", options: ["Yes, move it to tomorrow", "No, drop it"] },
