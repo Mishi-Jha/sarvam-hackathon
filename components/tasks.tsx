@@ -1,4 +1,5 @@
 import { formatDue, isLate, istNow } from "@/lib/dates/format";
+import { partOfDay } from "@/lib/dates/part-of-day";
 import { QUICK_ANSWERS } from "@/lib/escalation/rules";
 import type { TaskAction, TaskView } from "@/lib/runs/types";
 import { CheckIcon } from "./icons";
@@ -22,7 +23,7 @@ export function ReminderCard({ task, faded, onAnswer, onAction }: ReminderProps)
       <h2 className="mt-0.5 font-display text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{task.title}</h2>
       {onAnswer && (
         <>
-          <p className="mt-3">What&apos;s stopping you? Say it, or pick one:</p>
+          <p className="mt-3">Say it out loud, or pick one:</p>
           <div className="mt-2 flex flex-col items-start gap-2">
             {QUICK_ANSWERS.map((answer) => (
               <button key={answer} onClick={() => onAnswer(answer)} className="min-h-12 rounded-2xl rounded-bl-md bg-white px-4 py-2 text-left text-lg">
@@ -47,6 +48,7 @@ export function ReminderCard({ task, faded, onAnswer, onAction }: ReminderProps)
 function Row({ task, now, onAction }: { task: TaskView; now: number; onAction: OnAction }) {
   const done = task.status === "done";
   const late = !done && task.due !== null && isLate(task.due, now);
+  const hour = task.due?.slice(11, 13);
   return (
     <li className="flex items-start gap-1">
       <button
@@ -62,8 +64,9 @@ function Row({ task, now, onAction }: { task: TaskView; now: number; onAction: O
       <div className="min-w-0 flex-1 border-b border-line py-2.5">
         <p className={`text-lg leading-snug [overflow-wrap:anywhere] ${done ? "text-muted line-through" : "font-semibold"}`}>{task.title}</p>
         {!done && task.due && (
-          <p className={late ? "font-semibold text-danger" : "text-muted"}>
-            {late ? "Late: " : ""}{formatDue(task.due, now)}
+          <p className={`flex items-center gap-2 ${late ? "font-semibold text-danger" : "text-muted"}`}>
+            {hour && <span aria-hidden="true" data-part={partOfDay(Number(hour))} className="day-dot shrink-0" />}
+            <span>{late ? "Late: " : ""}{formatDue(task.due, now)}</span>
           </p>
         )}
       </div>

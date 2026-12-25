@@ -19,6 +19,7 @@ export function useVoice() {
   const enabled = useSyncExternalStore(subscribe, () => localStorage.getItem(KEY) !== "off", () => true);
   const language = useSyncExternalStore(subscribe, readLanguage, () => "en" as const);
   const audio = useRef<HTMLAudioElement | null>(null);
+  const [speaking, setSpeaking] = useState(false);
 
   const stop = useCallback(() => audio.current?.pause(), []);
   const unlock = useCallback(() => {
@@ -28,6 +29,8 @@ export function useVoice() {
   }, []);
   const start = useCallback((url: string) => {
     audio.current ??= new Audio();
+    audio.current.onplaying = () => setSpeaking(true);
+    audio.current.onpause = audio.current.onended = audio.current.onerror = () => setSpeaking(false);
     audio.current.src = url;
     audio.current.play().catch(() => {});
   }, []);
@@ -54,7 +57,7 @@ export function useVoice() {
   }, [enabled]);
 
   useEffect(() => stop, [stop]);
-  return { enabled, language, play, setLanguage, stop, unlock, toggle };
+  return { enabled, language, speaking, play, setLanguage, stop, unlock, toggle };
 }
 
 // Saaras accepts at most 30 seconds, so stop a little earlier.

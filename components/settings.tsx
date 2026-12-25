@@ -24,9 +24,7 @@ type Props = { voice: ReturnType<typeof useVoice>; demo: boolean; onDemo: () => 
 
 export function Settings({ voice, demo, onDemo }: Props) {
   return (
-    <div className="flex flex-col gap-8 px-6 pb-8 pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <h1 className="font-display text-4xl font-bold">Settings</h1>
-
+    <div className="flex flex-col gap-8 px-6 pb-8 pt-6">
       <Switch
         label="Spoken replies"
         detail="Ishita answers when you speak, and reads reminders aloud."

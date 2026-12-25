@@ -9,9 +9,11 @@ import { DemoBar } from "./demo-bar";
 import { Dock } from "./dock";
 import { CloseIcon } from "./icons";
 import { NavBar, type Tab } from "./nav-bar";
+import { Petals } from "./petals";
 import { PaymentCard } from "./payment-card";
 import { PlanCard, type PlanDecision } from "./plan-card";
 import { Settings } from "./settings";
+import type { Mood } from "./face";
 import { Sky } from "./sky";
 import { groupTasks, ReminderCard, TaskGroup } from "./tasks";
 import { setDemoClock, useNow } from "./use-now";
@@ -19,7 +21,9 @@ import { useRecorder, useVoice } from "./use-voice";
 
 // One of each language, because the user can speak any of them.
 const EXAMPLES = ["Call the bank tomorrow morning", "Friday tak assignment submit karna hai", "परसों शाम को doctor के पास जाना है"];
+const EXAMPLE_COLOURS = ["bg-peach", "bg-lilac", "bg-aqua"];
 const COMING_UP = 3;
+const CELEBRATE_MS = 2600;
 
 /** App times are IST text such as 2026-12-26T09:00. */
 const ignoredLevel = (task: TaskView, now: number): Level =>
@@ -66,6 +70,19 @@ export function KaamApp() {
   }, [loadTasks]);
 
   const recorder = useRecorder();
+
+  // Counts finished tasks, so each one restarts the petals.
+  const [finished, setFinished] = useState(0);
+  const [celebrating, setCelebrating] = useState(false);
+  useEffect(() => {
+    if (!finished) return;
+    const timer = setTimeout(() => setCelebrating(false), CELEBRATE_MS);
+    return () => clearTimeout(timer);
+  }, [finished]);
+  function celebrate() {
+    setFinished((n) => n + 1);
+    setCelebrating(true);
+  }
 
   const due = (tasks ?? []).filter((t) => ignoredLevel(t, now) !== "none");
   // One question at a time, starting with the task that has waited longest.
@@ -143,6 +160,7 @@ export function KaamApp() {
     voice.stop();
     try {
       await api(`/api/tasks/${id}`, json("PATCH", { action }));
+      if (action === "done") celebrate();
       await loadTasks();
     } catch (e) {
       setError((e as Error).message);
@@ -157,6 +175,7 @@ export function KaamApp() {
       await api(`/api/payments/${payment.id}`, { ...json("PATCH", { action }), keepalive: true });
       await loadTasks();
       if (action === "opened") return;
+      if (action === "paid") celebrate();
       const reply = {
         paid: `Marked as paid to ${payment.name}. Nice work!`,
         not_paid: "Okay, marked as not paid. Ask me again when you want to retry.",
@@ -192,6 +211,14 @@ export function KaamApp() {
   const groups = groupTasks(tasks ?? [], now);
   const waiting = (list: TaskView[]) => list.filter((t) => !due.includes(t));
   const upcoming = waiting(groups.upcoming);
+  const mood: Mood = recorder.recording ? "listening"
+    : busy ? "thinking"
+    : celebrating ? "happy"
+    : stuck ? "worried"
+    : tasks && !groups.today.length && !sheet ? "sleepy"
+    : "calm";
+  const sky = { now, mood, speaking: voice.speaking };
+  const title = celebrating ? "Nice one!" : headline(tasks, tasksFailed, groups.today.length);
   const onAction = (id: string, action: TaskAction) => void act(id, action);
   // The open conversation takes over from the card's own question.
   const talking = busy !== null || run?.status === "needs_answer" || deciding;
@@ -217,9 +244,9 @@ export function KaamApp() {
     <section>
       <p className="text-lg">Tap the mic and just say it, in Hindi, Hinglish or English. For example:</p>
       <ul className="mt-3 flex flex-col items-start gap-2">
-        {EXAMPLES.map((example) => (
+        {EXAMPLES.map((example, i) => (
           <li key={example}>
-            <button onClick={() => void say(example)} disabled={busy !== null || deciding} className="min-h-12 rounded-2xl rounded-bl-md bg-mist px-4 py-2 text-left text-lg">
+            <button onClick={() => void say(example)} disabled={busy !== null || deciding} className={`min-h-12 rounded-2xl rounded-bl-md px-4 py-2 text-left text-lg ${EXAMPLE_COLOURS[i]}`}>
               {example}
             </button>
           </li>
@@ -228,20 +255,21 @@ export function KaamApp() {
     </section>
   );
 
+  const page = "relative -mt-7 flex flex-col rounded-t-[1.75rem] bg-white px-6 pb-8 pt-6";
+
   return (
     <div data-grey={stuck !== undefined} className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-white">
+      {celebrating && <Petals key={finished} />}
       {demo && <DemoBar now={now} onChange={(a) => void changeDemo(a)} />}
       <div key={tab} className="flex-1 overflow-y-auto overscroll-contain">
         {tab === "today" && (
           <>
             <Sky
-              now={now}
-              compact={stuck !== undefined}
-              title={stuck ? "What's stopping you?" : headline(tasks, tasksFailed, groups.today.length)}
-              done={groups.done.length}
-              total={groups.done.length + groups.today.length}
+              {...sky}
+              title={stuck ? "What's stopping you?" : title}
+              progress={stuck ? undefined : { done: groups.done.length, total: groups.done.length + groups.today.length }}
             />
-            <main className="relative -mt-7 flex flex-col gap-6 rounded-t-[1.75rem] bg-white px-6 pb-8 pt-6">
+            <main className={`${page} gap-6`}>
               {retry}
               {reminders}
               {unsettled}
@@ -257,19 +285,28 @@ export function KaamApp() {
           </>
         )}
         {tab === "tasks" && (
-          <main className="flex flex-col gap-7 px-6 pb-8 pt-[max(1.5rem,env(safe-area-inset-top))]">
-            <h1 className="font-display text-4xl font-bold">All tasks</h1>
-            {retry}
-            {reminders}
-            {unsettled}
-            <TaskGroup name="Today" tasks={waiting(groups.today)} now={now} onAction={onAction} />
-            <TaskGroup name="Coming up" tasks={upcoming} now={now} onAction={onAction} />
-            <TaskGroup name="No date" tasks={waiting(groups.undated)} now={now} onAction={onAction} />
-            <TaskGroup name="Done in the last day" tasks={groups.done} now={now} onAction={onAction} />
-            {empty}
-          </main>
+          <>
+            <Sky {...sky} title="All tasks" />
+            <main className={`${page} gap-7`}>
+              {retry}
+              {reminders}
+              {unsettled}
+              <TaskGroup name="Today" tasks={waiting(groups.today)} now={now} onAction={onAction} />
+              <TaskGroup name="Coming up" tasks={upcoming} now={now} onAction={onAction} />
+              <TaskGroup name="No date" tasks={waiting(groups.undated)} now={now} onAction={onAction} />
+              <TaskGroup name="Done in the last day" tasks={groups.done} now={now} onAction={onAction} />
+              {empty}
+            </main>
+          </>
         )}
-        {tab === "settings" && <main><Settings voice={voice} demo={demo} onDemo={() => void changeDemo(demo ? "off" : "on")} /></main>}
+        {tab === "settings" && (
+          <>
+            <Sky {...sky} title="Settings" />
+            <main className="relative -mt-7 rounded-t-[1.75rem] bg-white">
+              <Settings voice={voice} demo={demo} onDemo={() => void changeDemo(demo ? "off" : "on")} />
+            </main>
+          </>
+        )}
       </div>
 
       {sheet && (

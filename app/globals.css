@@ -7,6 +7,9 @@
   --color-mist: #f0f0f7;
   --color-mic: #e8442e;
   --color-sun: #ffcf4d;
+  --color-peach: #ffe3cf;
+  --color-lilac: #e9defa;
+  --color-aqua: #d3edfb;
   --color-leaf: #1f8a5b;
   --color-danger: #b8261b;
   --font-sans: var(--font-mukta), system-ui, sans-serif;
@@ -47,25 +50,73 @@ button {
 }
 .sky-orb {
   position: absolute;
-  width: 7rem;
-  height: 7rem;
+  width: 8.5rem;
+  height: 8.5rem;
+  right: 0.75rem;
+  bottom: var(--orb-y);
+}
+.sky[data-part="morning"], .day-dot[data-part="morning"] {
+  --sky-top: #ffb58a; --sky-low: #ffe3b8; --orb: #ffb52e; --orb-y: 5rem;
+  --roof: #a8492f; --roof-far: #f0946b; --window: #ffd9a0;
+}
+.sky[data-part="afternoon"], .day-dot[data-part="afternoon"] {
+  --sky-top: #6fc3f2; --sky-low: #c9ebfb; --orb: #ffcf3d; --orb-y: 6.5rem;
+  --roof: #2f6f9f; --roof-far: #8ccbea; --window: #c9ebfb;
+}
+.sky[data-part="evening"], .day-dot[data-part="evening"] {
+  --sky-top: #b78be0; --sky-low: #ffa183; --orb: #ffd05c; --orb-y: 4.75rem;
+  --roof: #5a2f7c; --roof-far: #c9709a; --window: #ffd873;
+}
+.sky[data-part="night"], .day-dot[data-part="night"] {
+  --sky-top: #14163f; --sky-low: #4a4ba6; --orb: #f4efd3; --orb-y: 6.25rem; --sky-ink: #fff;
+  --roof: #191a45; --roof-far: #35378a; --window: #ffcf4d;
+}
+/* Short phones need the room for tasks. */
+@media (max-height: 42rem) {
+  .sky-tall {
+    padding-bottom: 5.75rem;
+  }
+  .sky-tall .rooftops {
+    bottom: -1.5rem;
+  }
+  .sky-tall .sky-orb {
+    width: 7rem;
+    height: 7rem;
+    bottom: calc(var(--orb-y) - 1rem);
+  }
+  .sky-date {
+    display: none;
+  }
+}
+/* A small sky beside a task, showing the part of the day it is due. */
+.day-dot {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
   border-radius: 50%;
-  background: var(--orb);
-  box-shadow: 0 0 0 1rem color-mix(in srgb, var(--orb) 28%, transparent);
-  right: -0.5rem;
-  top: var(--orb-y);
+  background: radial-gradient(circle at 60% 42%, var(--orb) 32%, transparent 36%), var(--sky-top);
 }
-.sky[data-part="morning"] {
-  --sky-top: #ffb58a; --sky-low: #ffe3b8; --orb: #ff8743; --orb-y: 48%;
+
+.face-ink {
+  fill: #1c1a3a;
 }
-.sky[data-part="afternoon"] {
-  --sky-top: #6fc3f2; --sky-low: #c9ebfb; --orb: #ffcf3d; --orb-y: 34%;
+.face-ink .line {
+  fill: none;
+  stroke: #1c1a3a;
+  stroke-width: 4;
+  stroke-linecap: round;
 }
-.sky[data-part="evening"] {
-  --sky-top: #b78be0; --sky-low: #ffa183; --orb: #ffd873; --orb-y: 52%;
+.face-eyes, .face-talk, .face-rays {
+  transform-box: fill-box;
+  transform-origin: center;
 }
-.sky[data-part="night"] {
-  --sky-top: #14163f; --sky-low: #3d3f92; --orb: #f4efd3; --orb-y: 36%; --sky-ink: #fff;
+.petal {
+  position: absolute;
+  top: -1.5rem;
+  width: 0.7rem;
+  height: 1rem;
+  border-radius: 80% 10% 80% 10%;
+  opacity: 0;
 }
 
 /* An ignored task takes the colour out of the whole app until it is dealt with. */
@@ -99,6 +150,33 @@ button {
   .sheet {
     animation: rise 220ms ease-out;
   }
+  .face-eyes {
+    animation: blink 5s infinite;
+  }
+  .face-talk {
+    animation: talk 320ms ease-in-out infinite alternate;
+  }
+  .face-rays {
+    animation: turn 60s linear infinite;
+  }
+  .face[data-mood="happy"] {
+    animation: hop 500ms ease-in-out 3;
+  }
+  .face[data-mood="thinking"] {
+    animation: tilt 1.8s ease-in-out infinite alternate;
+  }
+  .face[data-mood="listening"] {
+    animation: tilt 900ms ease-in-out infinite alternate;
+  }
+  .kites {
+    animation: tilt 4s ease-in-out infinite alternate;
+  }
+  .stars circle:nth-child(3n) {
+    animation: breathe 3s ease-in-out infinite;
+  }
+  .petal {
+    animation: fall 1.8s ease-in both;
+  }
   .thinking {
     animation: breathe 1.4s ease-in-out infinite;
   }
@@ -115,4 +193,26 @@ button {
 @keyframes ring {
   from { box-shadow: 0 0 0 0 rgb(232 68 46 / 0.45); }
   to { box-shadow: 0 0 0 1rem rgb(232 68 46 / 0); }
+}
+@keyframes blink {
+  0%, 95%, 100% { transform: scaleY(1); }
+  97.5% { transform: scaleY(0.1); }
+}
+@keyframes talk {
+  from { transform: scaleY(0.35); }
+}
+@keyframes turn {
+  to { transform: rotate(1turn); }
+}
+@keyframes hop {
+  50% { transform: translateY(-0.75rem) scale(1.06); }
+}
+@keyframes tilt {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(5deg); }
+}
+@keyframes fall {
+  from { transform: none; opacity: 1; }
+  80% { opacity: 1; }
+  to { transform: translate(2rem, 58rem) rotate(560deg); opacity: 0; }
 }
