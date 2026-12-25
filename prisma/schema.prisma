@@ -13,6 +13,7 @@ model Session {
   createdAt DateTime   @default(now())
   tasks     Task[]
   runs      AgentRun[]
+  voice     VoiceCall[]
 }
 
 enum TaskStatus {
@@ -78,4 +79,21 @@ model ToolResult {
   createdAt DateTime @default(now())
 
   @@index([runId])
+}
+
+enum VoiceKind {
+  listen
+  speak
+}
+
+/// One paid speech request, counted against the daily limits. No audio or text is stored.
+model VoiceCall {
+  id        String    @id @default(uuid()) @db.Uuid
+  sessionId String    @db.Uuid
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  kind      VoiceKind
+  createdAt DateTime  @default(now())
+
+  @@index([sessionId, createdAt])
+  @@index([createdAt])
 }
