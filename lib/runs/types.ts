@@ -1,0 +1,17 @@
+/** Shapes shared by the API and the browser. No server code here. */
+export type PlanItemView = {
+  tool: string;
+  title: string;
+  due: string | null;
+  available: boolean;
+  note: string | null;
+  status: string | null;
+  newTitle: string | null;
+};
+
+export type RunView =
+  | { id: string; status: "needs_answer"; question: { text: string; options: string[] } }
+  | { id: string; status: "needs_approval"; plan: PlanItemView[] }
+  | { id: string; status: "done"; reply: string };
+
+export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null };
