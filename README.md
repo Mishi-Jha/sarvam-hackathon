@@ -5,7 +5,8 @@ acts once you approve it, and follows up when you ignore it.
 
 Built for the Sarvam Year-End Hackathon (track: Stop Procrastinating).
 
-**Status:** Phase 0 of 5. The scaffold, language understanding and eval exist. There is no usable app yet.
+**Status:** Phase 1 of 5. You can type tasks, approve or edit the plan, and save, finish or list tasks.
+Voice, reminders, the ignore escalation and UPI are not built yet.
 
 - Demo: not deployed yet
 - Video: not recorded yet
@@ -20,7 +21,7 @@ designed to notice, ask what is blocking you, and change the task to fit the ans
 
 | Product | Job | Code | Status |
 |---|---|---|---|
-| Sarvam 105B (`sarvam-105b`) | Splits messages into tasks and picks tools | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Written, eval pending |
+| Sarvam 105B (`sarvam-105b`) | Splits messages into tasks and picks tools | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Working |
 | Saaras (`saaras:v4`) | Code-mixed speech to text | | Phase 2 |
 | Bulbul (`bulbul:v4-flash`) | Spoken replies | | Phase 2 |
 
@@ -32,7 +33,23 @@ designed to notice, ask what is blocking you, and change the task to fit the ans
 3. The model only reports the time words it heard. [lib/dates/resolve.ts](lib/dates/resolve.ts)
    works out the date in IST, and asks when "kal" or "parso" is unclear.
 
-Stack: Next.js, TypeScript, Tailwind, Postgres, Prisma. LangGraph.js arrives with the approval flow in Phase 1.
+## Architecture
+
+```
+message -> understand -> clarify (pause: ask the user) -> back to understand
+                      -> approve (pause: show the plan) -> act -> reply
+                      -> act, when nothing needs approval, such as listing tasks
+```
+
+- [lib/agent/graph.ts](lib/agent/graph.ts) is a LangGraph.js graph. Both pauses are LangGraph interrupts saved
+  in Postgres, so a plan survives a server restart.
+- [lib/agent/plan.ts](lib/agent/plan.ts) matches "bijli wala kaam" to a real task, and writes the questions.
+- [lib/runs/service.ts](lib/runs/service.ts) starts and resumes runs. Each run is claimed once, so a double tap
+  cannot save tasks twice. Every run and tool result is logged in Postgres.
+- There are no accounts. Each browser gets a random session id in an httpOnly cookie, and daily limits on model
+  calls protect the shared credits.
+
+Stack: Next.js, TypeScript, Tailwind, Postgres, Prisma, LangGraph.js.
 
 ## Setup
 
@@ -42,6 +59,7 @@ Needs Node 20.19+, 22.12+ or 24+, and Docker for the local database.
 npm install
 cp .env.example .env    # then add your SARVAM_API_KEY
 npm run db:up
+npm run db:setup        # creates the tables
 npm run dev
 ```
 
@@ -53,5 +71,7 @@ npm run dev
 
 ## Limitations
 
-- Tools are defined but do not run yet.
+- Reminders and UPI payments are understood but do not run yet.
+- Repeating tasks are saved once, and the plan says so.
+- Clearing cookies loses the task list, because there are no accounts.
 - "Next month", "weekend" and other vague dates make the app ask instead of guessing.
