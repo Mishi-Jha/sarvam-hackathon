@@ -12,7 +12,7 @@ const baloo = Baloo_2({ variable: "--font-baloo", subsets: ["latin", "devanagari
 
 export const metadata: Metadata = {
   title: "DOIT",
-  description: "Say it in Hinglish, approve the plan, get it done.",
+  description: "Say it in Hindi, Hinglish or English, approve the plan, get it done.",
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff" };
