@@ -100,5 +100,108 @@
         { "tool": "create_task", "due": "2026-12-27T20:00" }
       ]
     }
+  },
+  {
+    "id": "unclear-meeting",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "kal sham ko shyd 5 bje sir se milna h yaad dila dena",
+    "expect": {
+      "ask": true
+    }
+  },
+  {
+    "id": "unclear-shopping",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "are wo saman lena h ghar ka jb time mile yaad dila dena",
+    "expect": {
+      "ask": true
+    }
+  },
+  {
+    "id": "relative-deadline",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "month k khatam hone se pehle wo form bharna h",
+    "expect": {
+      "calls": [
+        {
+          "tool": "create_task",
+          "due": "2026-12-31"
+        }
+      ]
+    }
+  },
+  {
+    "id": "unclear-call",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "rat m usko phone krna tha yaad dila dena",
+    "expect": {
+      "ask": true
+    }
+  },
+  {
+    "id": "multiple-tasks-roman",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "kl subh uthke pehle bank jana h fir college ka kaam krna h",
+    "expect": {
+      "calls": [
+        {
+          "tool": "create_task",
+          "due": "2026-12-27T09:00"
+        },
+        {
+          "tool": "create_task"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ambiguous-completion",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "wo kal wala kaam ho gya smjh lo",
+    "expect": {
+      "ask": true
+    }
+  },
+  {
+    "id": "recurring-unclear",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "roz subh uthte hi pani pine ka yad dilana",
+    "expect": {
+      "calls": [
+        {
+          "tool": "create_task",
+          "due": "2026-12-27T09:00"
+        }
+      ]
+    }
+  },
+  {
+    "id": "unclear-payment",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "mummy ko kuch paise transfer krne h bad m krunga",
+    "expect": {
+      "ask": true
+    }
+  },
+  {
+    "id": "past-task-reference",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "jo assignment pending h usko sunday se pehle khatam krna h",
+    "expect": {
+      "ask": true
+    }
+  },
+  {
+    "id": "casual-reminder",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "oye friday ko megha ka gift lena h bhulna mt",
+    "expect": {
+      "calls": [
+        {
+          "tool": "create_task",
+          "due": "2027-01-01"
+        }
+      ]
+    }
   }
 ]
