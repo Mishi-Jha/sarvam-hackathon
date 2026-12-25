@@ -25,12 +25,12 @@ export function PaymentCard({ payment, onAction }: Props) {
     }
   }
 
-  const main = "grid min-h-12 flex-1 place-items-center whitespace-nowrap rounded-full bg-ink px-5 font-bold text-white";
-  const second = "min-h-12 flex-1 whitespace-nowrap rounded-full border-2 border-ink px-5 font-bold";
+  const main = "btn btn-main flex-1";
+  const second = "btn btn-soft flex-1";
   return (
-    <section className="rounded-3xl border-2 border-ink bg-white p-5">
-      <p className="font-semibold">{opened ? "Did this payment go through?" : "Ready to pay"}</p>
-      <h2 className="mt-0.5 font-display text-2xl font-bold leading-snug [overflow-wrap:anywhere]">
+    <section className="card border border-line p-5">
+      <p className="text-sm font-semibold text-muted">{opened ? "Did this payment go through?" : "Ready to pay"}</p>
+      <h2 className="mt-0.5 text-2xl font-bold leading-snug [overflow-wrap:anywhere]">
         {formatRupees(payment.amount)} to {payment.name}
       </h2>
       <p className="[overflow-wrap:anywhere]">{payment.upiId}</p>
@@ -48,12 +48,12 @@ export function PaymentCard({ payment, onAction }: Props) {
           </>
         )}
       </div>
-      <p className="mt-4 text-sm">
+      <p className="mt-3 text-sm text-muted">
         {opened
           ? "Check your UPI app first. If it's still pending, answer later. If the app didn't open or refused the link, pay with the UPI ID instead."
           : "You can also pay with the UPI ID in any UPI app."}
       </p>
-      <button onClick={() => void copy()} className="min-h-12 font-bold underline underline-offset-4">
+      <button onClick={() => void copy()} className="btn btn-quiet btn-small">
         {copied === "yes" ? "UPI ID copied" : "Copy UPI ID"}
       </button>
       {copied === "failed" && <p role="alert" className="text-sm font-semibold text-danger">Couldn&apos;t copy it. Press and hold the UPI ID above.</p>}

@@ -8,15 +8,15 @@ import { ContactForm } from "./contacts";
 import { DemoBar } from "./demo-bar";
 import { Dock } from "./dock";
 import { FocusScreen } from "./focus-screen";
-import { CloseIcon } from "./icons";
+import { CloseIcon, PlayIcon } from "./icons";
 import { NavBar, type Tab } from "./nav-bar";
 import { Petals } from "./petals";
 import { MessageCard } from "./message-card";
 import { PaymentCard } from "./payment-card";
 import { PlanCard, type PlanDecision } from "./plan-card";
 import { Settings } from "./settings";
-import type { Mood } from "./face";
-import { Sky } from "./sky";
+import { Face, type Mood } from "./face";
+import { Sky, skyPart } from "./sky";
 import { groupTasks, ReminderCard, TaskGroup } from "./tasks";
 import { setDemoClock, useNow } from "./use-now";
 import { useRecorder, useVoice } from "./use-voice";
@@ -297,17 +297,18 @@ export function KaamApp() {
   ];
   const freshOpened = [...payments, ...messages].some((item) => isFresh(item) && item.status === "opened");
   const retry = tasksFailed && (
-    <button onClick={() => void loadTasks()} className="min-h-12 self-start font-bold underline underline-offset-4">
+    <button onClick={() => void loadTasks()} className="btn btn-soft w-full bg-white shadow-card">
       Load again
     </button>
   );
   const empty = tasks?.length === 0 && (
-    <section>
-      <p className="text-lg">Tap the mic and just say it, in Hindi, Hinglish or English. For example:</p>
+    <section className="card p-5">
+      <h2 className="text-lg font-bold">Just say it</h2>
+      <p className="text-muted">In Hindi, Hinglish or English. Tap the mic, or try one of these:</p>
       <ul className="mt-3 flex flex-col items-start gap-2">
         {EXAMPLES.map((example, i) => (
           <li key={example}>
-            <button onClick={() => void say(example)} disabled={busy !== null || deciding} className={`min-h-12 rounded-2xl rounded-bl-md px-4 py-2 text-left text-lg ${EXAMPLE_COLOURS[i]}`}>
+            <button onClick={() => void say(example)} disabled={busy !== null || deciding} className={`bubble min-h-12 rounded-bl-md text-left ${EXAMPLE_COLOURS[i]}`}>
               {example}
             </button>
           </li>
@@ -316,18 +317,18 @@ export function KaamApp() {
     </section>
   );
 
-  const page = "relative -mt-7 flex flex-col rounded-t-[1.75rem] bg-white px-6 pb-8 pt-6";
+  const page = "relative -mt-7 flex flex-col rounded-t-[1.75rem] bg-canvas px-4 pb-8 pt-5";
 
   if (focus) {
     return (
-      <div className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-white">
+      <div className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-canvas">
         <FocusScreen key={focus.id} focus={focus} now={now} demo={demo} speaking={voice.speaking} error={error} onSpeak={voice.play} onAnswer={(action) => void endTogether(focus, action)} />
       </div>
     );
   }
 
   return (
-    <div data-grey={stuck !== undefined} className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-white">
+    <div data-grey={stuck !== undefined} className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-canvas">
       {celebrating && <Petals key={finished} />}
       {demo && <DemoBar now={now} onChange={(a) => void changeDemo(a)} />}
       <div key={tab} className="flex-1 overflow-y-auto overscroll-contain">
@@ -345,7 +346,7 @@ export function KaamApp() {
               <TaskGroup name="To do today" tasks={waiting(groups.today)} now={now} onAction={onAction} onStart={onStart} />
               <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} now={now} onAction={onAction} onStart={onStart} />
               {upcoming.length + groups.undated.length > Math.min(upcoming.length, COMING_UP) && (
-                <button onClick={() => setTab("tasks")} className="min-h-12 self-start font-bold underline underline-offset-4">
+                <button onClick={() => setTab("tasks")} className="btn btn-soft w-full bg-white shadow-card">
                   See all tasks
                 </button>
               )}
@@ -371,7 +372,7 @@ export function KaamApp() {
         {tab === "settings" && (
           <>
             <Sky {...sky} title="Settings" />
-            <main className="relative -mt-7 rounded-t-[1.75rem] bg-white">
+            <main className={page}>
               <Settings voice={voice} demo={demo} onDemo={() => void changeDemo(demo ? "off" : "on")} />
             </main>
           </>
@@ -379,30 +380,40 @@ export function KaamApp() {
       </div>
 
       {sheet && (
-        <section aria-live="polite" className="sheet relative max-h-[72%] shrink-0 overflow-y-auto rounded-t-[1.75rem] bg-white px-6 pb-3 pt-5">
-          <div className="flex items-start justify-between gap-3">
-            <p className="min-w-0 py-1 text-muted [overflow-wrap:anywhere]">{said ? `“${said}”` : ""}</p>
+        <section aria-live="polite" className="sheet relative z-10 -mt-7 max-h-[76%] shrink-0 overflow-y-auto rounded-t-[1.75rem] bg-white px-5 pb-2 pt-4">
+          <div className="mb-3 flex items-start justify-end gap-1">
+            {said && <p className="bubble min-w-0 rounded-br-md bg-lilac">{said}</p>}
             {!busy && !deciding && (
-              <button onClick={close} aria-label="Close" className="-mr-3 -mt-2 grid size-12 shrink-0 place-items-center">
+              <button onClick={close} aria-label="Close" className="-mr-2 grid size-11 shrink-0 place-items-center text-muted">
                 <CloseIcon />
               </button>
             )}
           </div>
-          {busy && <p className="thinking pb-3 font-display text-2xl font-bold">{busy === "listening" ? "Writing that down…" : "Thinking…"}</p>}
-          {error && <p role="alert" className="pb-3 text-lg font-semibold text-danger">{error}</p>}
-          {!busy && run?.status === "done" && !freshOpened && <p className="whitespace-pre-line pb-3 text-xl font-semibold [overflow-wrap:anywhere]">{run.reply}</p>}
+          <div data-part={skyPart(now)} className="orb-colours flex items-start gap-3">
+            <div className="-ml-1 size-12 shrink-0"><Face mood={mood === "sleepy" ? "calm" : mood} speaking={voice.speaking} moon={skyPart(now) === "night"} /></div>
+            <div className="min-w-0 flex-1 pt-3">
+          {deciding && (
+            <div className="pb-3">
+              {run.message && <p className="[overflow-wrap:anywhere]">{run.message}</p>}
+              <h2 className="text-lg font-bold">Does this look right?</h2>
+            </div>
+          )}
+          {busy && <p className="thinking pb-3 text-lg font-semibold">{busy === "listening" ? "Writing that down…" : "Thinking…"}</p>}
+          {error && <p role="alert" className="pb-3 font-semibold text-danger">{error}</p>}
+          {!busy && run?.status === "done" && !freshOpened && <p className="whitespace-pre-line pb-3 text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{run.reply}</p>}
           {!busy && run?.status === "done" && run.startTaskId && (
-            <button onClick={() => void startTogether(run.startTaskId!)} className="mb-3 min-h-14 w-full rounded-full bg-ink text-lg font-bold text-white">
+            <button onClick={() => void startTogether(run.startTaskId!)} className="btn btn-main mb-3 w-full">
+              <PlayIcon className="size-5" />
               Start now, together
             </button>
           )}
           {fresh.length > 0 && <div className="flex flex-col gap-3 pb-3">{fresh}</div>}
           {!busy && run?.status === "needs_answer" && (
             <div className="pb-3">
-              <p className="whitespace-pre-line font-display text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{run.question.text}</p>
+              <p className="whitespace-pre-line text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{run.question.text}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {run.question.options.map((option) => (
-                  <button key={option} onClick={() => void say(option)} className="min-h-12 rounded-full border-2 border-ink px-5 text-left font-bold">
+                  <button key={option} onClick={() => void say(option)} className="btn btn-soft whitespace-normal text-left">
                     {option}
                   </button>
                 ))}
@@ -414,15 +425,17 @@ export function KaamApp() {
               )}
             </div>
           )}
+            </div>
+          </div>
           {deciding && (
-            <PlanCard key={run.id} plan={run.plan} message={run.message} now={now} busy={busy !== null} onDecide={(decision: PlanDecision) => void send(`/api/runs/${run.id}/resume`, { type: "approval", ...decision }, false)} />
+            <PlanCard key={run.id} plan={run.plan} now={now} busy={busy !== null} onDecide={(decision: PlanDecision) => void send(`/api/runs/${run.id}/resume`, { type: "approval", ...decision }, false)} />
           )}
         </section>
       )}
 
       {/* A plan needs a decision first, so the ways to do something else step aside. */}
       {!deciding && (
-        <>
+        <div className={`relative z-10 flex flex-col gap-1.5 bg-white px-4 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-2.5 ${sheet ? "" : "dock rounded-t-[1.75rem]"}`}>
           {tab !== "settings" && (
             <Dock
               text={text}
@@ -437,7 +450,7 @@ export function KaamApp() {
             />
           )}
           {!recorder.recording && <NavBar tab={tab} onTab={setTab} />}
-        </>
+        </div>
       )}
     </div>
   );

@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { istNow } from "@/lib/dates/format";
-import { partOfDay } from "@/lib/dates/part-of-day";
 import { FOCUS_LINES, FOCUS_MS, focusPart, timeLeft } from "@/lib/focus/session";
 import type { FocusAction, FocusView } from "@/lib/runs/types";
 import { Face } from "./face";
+import { skyPart } from "./sky";
 
 const RING = 2 * Math.PI * 56;
 
@@ -62,29 +61,29 @@ export function FocusScreen({ focus, now, demo, speaking, error, onSpeak, onAnsw
   }, [part, focus.id, onSpeak]);
 
   const { title, line } = FOCUS_LINES[part];
-  const sky = now ? partOfDay(Number(istNow(now).slice(11, 13))) : "morning";
-  const main = "min-h-14 w-full rounded-full bg-ink px-5 text-lg font-bold text-white";
-  const second = "min-h-14 w-full rounded-full bg-white px-5 text-lg font-bold text-ink";
+  const sky = skyPart(now);
+  const main = "btn min-h-14 w-full bg-white text-lg text-ink shadow-md";
+  const second = "btn min-h-14 w-full bg-white/25 text-lg";
   const ended = part === "end";
   return (
     <main data-part={sky} className="sky flex flex-1 flex-col overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-center">
       <p className="font-semibold">Five minutes on</p>
-      <h1 className="font-display text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{focus.title}</h1>
+      <h1 className="text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{focus.title}</h1>
 
       <div className="flex flex-1 flex-col items-center justify-center py-6">
         <div className="relative size-52">
           <svg viewBox="0 0 120 120" aria-hidden="true" className="absolute inset-0 -rotate-90">
-            <circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="5" />
+            <circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="4" />
             <circle
-              cx="60" cy="60" r="56" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round"
+              cx="60" cy="60" r="56" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"
               strokeDasharray={RING} strokeDashoffset={RING * Math.min(1, elapsed / FOCUS_MS)}
             />
           </svg>
           <div className="absolute inset-7"><Face mood={ended ? "happy" : "calm"} speaking={speaking} moon={sky === "night"} /></div>
         </div>
-        <p role="timer" className="mt-4 font-display text-5xl font-extrabold tabular-nums">{timeLeft(elapsed)}</p>
+        <p role="timer" className="mt-4 text-5xl font-bold tabular-nums">{timeLeft(elapsed)}</p>
         <div aria-live="polite" className="mt-3 max-w-xs">
-          <h2 className="font-display text-2xl font-bold">{title}</h2>
+          <h2 className="text-2xl font-bold">{title}</h2>
           <p className="mt-1 text-lg">{line}</p>
         </div>
       </div>
@@ -95,7 +94,7 @@ export function FocusScreen({ focus, now, demo, speaking, error, onSpeak, onAnsw
         {ended && <button onClick={() => onAnswer("more")} className={second}>5 more minutes</button>}
         <button onClick={() => onAnswer("stop")} className={second}>{ended ? "Enough for today" : "Stop for today"}</button>
         {demo && !ended && (
-          <button onClick={() => setStartedAt(clock - (part === "start" ? FOCUS_MS / 2 : FOCUS_MS))} className="min-h-12 font-bold underline underline-offset-4">
+          <button onClick={() => setStartedAt(clock - (part === "start" ? FOCUS_MS / 2 : FOCUS_MS))} className="btn">
             Demo: skip ahead
           </button>
         )}

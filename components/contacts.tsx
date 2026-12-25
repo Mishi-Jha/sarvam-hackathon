@@ -52,7 +52,7 @@ export function ContactForm({ name: suggested = "", onSaved }: FormProps) {
         />
       </label>
       {error && <p role="alert" className="font-semibold text-danger">{error}</p>}
-      <button disabled={saving || !name.trim() || !upiId.trim()} className="min-h-12 rounded-full bg-ink px-6 font-bold text-white disabled:opacity-40">
+      <button disabled={saving || !name.trim() || !upiId.trim()} className="btn btn-main">
         Save contact
       </button>
     </form>
@@ -87,9 +87,9 @@ export function Contacts() {
   }
 
   return (
-    <section>
+    <section className="card p-5">
       <h2 className="text-lg font-bold">People you pay</h2>
-      <p className="text-muted">KaamAI fills in the payment. You finish it in your own UPI app.</p>
+      <p className="text-[0.9375rem] text-muted">KaamAI fills in the payment. You finish it in your own UPI app.</p>
       <ul className="mt-2">
         {contacts?.map((c) => (
           <li key={c.id} className="flex items-center gap-3 border-b border-line py-2">
@@ -97,7 +97,7 @@ export function Contacts() {
               <p className="font-semibold [overflow-wrap:anywhere]">{c.name}</p>
               <p className="text-muted [overflow-wrap:anywhere]">{c.upiId}</p>
             </div>
-            <button onClick={() => void remove(c.id)} aria-label={`Remove ${c.name}`} className="min-h-12 px-2 font-semibold underline underline-offset-4">
+            <button onClick={() => void remove(c.id)} aria-label={`Remove ${c.name}`} className="btn btn-quiet btn-small">
               Remove
             </button>
           </li>
@@ -113,7 +113,7 @@ export function Contacts() {
             }}
           />
         ) : (
-          <button onClick={() => setAdding(true)} className="min-h-12 rounded-full border-2 border-ink px-5 font-bold">
+          <button onClick={() => setAdding(true)} className="btn btn-soft w-full">
             Add a contact
           </button>
         )}

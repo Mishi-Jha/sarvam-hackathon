@@ -28,16 +28,16 @@ export function MessageCard({ message, onAction }: Props) {
     }
   }
 
-  const main = "grid min-h-12 flex-1 place-items-center whitespace-nowrap rounded-full bg-ink px-5 font-bold text-white";
-  const second = "min-h-12 flex-1 whitespace-nowrap rounded-full border-2 border-ink px-5 font-bold";
-  const link = "min-h-12 font-bold underline underline-offset-4";
+  const main = "btn btn-main flex-1";
+  const second = "btn btn-soft flex-1";
+  const link = "btn btn-quiet btn-small";
   return (
-    <section className="rounded-3xl border-2 border-ink bg-white p-5">
-      <p className="text-muted [overflow-wrap:anywhere]">For: {message.task}</p>
-      <h2 className="mt-0.5 font-display text-2xl font-bold leading-snug [overflow-wrap:anywhere]">
+    <section className="card border border-line p-5">
+      <p className="text-sm font-semibold text-muted [overflow-wrap:anywhere]">For: {message.task}</p>
+      <h2 className="mt-0.5 text-2xl font-bold leading-snug [overflow-wrap:anywhere]">
         {opened ? `Did you send it to ${message.to}?` : `Your message to ${message.to}`}
       </h2>
-      <p className="mt-3 whitespace-pre-line rounded-2xl rounded-tr-md bg-lilac px-4 py-3 [overflow-wrap:anywhere]">{message.text}</p>
+      <p className="mt-3 bubble whitespace-pre-line rounded-tr-md bg-lilac">{message.text}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {opened ? (
           <>
@@ -52,7 +52,7 @@ export function MessageCard({ message, onAction }: Props) {
         )}
       </div>
       {!opened && (
-        <div className="mt-2 flex flex-wrap gap-x-5">
+        <div className="-mb-2 mt-1 flex flex-wrap justify-center">
           {"share" in navigator && <button onClick={() => void share()} className={link}>Other apps</button>}
           <button onClick={() => void copy()} className={link}>{copied === "yes" ? "Copied" : "Copy"}</button>
           <button onClick={() => onAction("cancelled")} className={link}>Throw away</button>

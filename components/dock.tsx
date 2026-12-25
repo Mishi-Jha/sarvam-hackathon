@@ -45,7 +45,7 @@ type Props = {
 export function Dock(props: Props) {
   const { text, busy, analyser } = props;
   const typing = text.trim().length > 0;
-  const round = "grid size-16 shrink-0 place-items-center rounded-full text-white disabled:opacity-40";
+  const round = "grid size-13 shrink-0 place-items-center rounded-full text-white transition-transform active:scale-95 disabled:opacity-40";
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -53,10 +53,10 @@ export function Dock(props: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="relative z-10 flex items-center gap-3 bg-white px-4 pb-2 pt-3">
+    <form onSubmit={submit} className="flex items-center gap-2 rounded-full bg-mist p-1.5">
       {analyser ? (
         <>
-          <button type="button" onClick={props.onCancelRecording} aria-label="Cancel recording" className="grid size-12 shrink-0 place-items-center rounded-full bg-mist">
+          <button type="button" onClick={props.onCancelRecording} aria-label="Cancel recording" className="grid size-13 shrink-0 place-items-center rounded-full bg-white">
             <CloseIcon />
           </button>
           <Levels analyser={analyser} />
@@ -70,20 +70,20 @@ export function Dock(props: Props) {
           aria-label={props.placeholder}
           placeholder={props.placeholder}
           enterKeyHint="send"
-          className="min-h-14 min-w-0 flex-1 rounded-full bg-mist px-5 text-lg placeholder:text-muted"
+          className="min-h-13 min-w-0 flex-1 rounded-full bg-transparent px-4 pt-[0.2em] text-lg placeholder:text-muted"
         />
       )}
       {typing && !analyser ? (
-        <button disabled={busy} aria-label="Send" className={`${round} bg-ink`}><SendIcon className="size-7" /></button>
+        <button disabled={busy} aria-label="Send" className={`${round} bg-ink`}><SendIcon className="size-6" /></button>
       ) : (
         <button
           type="button"
           disabled={busy}
           onClick={analyser ? props.onSendRecording : props.onRecord}
           aria-label={analyser ? "Finish and send" : "Speak"}
-          className={`${round} bg-mic ${analyser ? "listening" : ""}`}
+          className={`${round} bg-linear-to-b from-[#ff7a5c] to-[#e5402b] shadow-md ${analyser ? "listening" : ""}`}
         >
-          {analyser ? <SendIcon className="size-7" /> : <MicIcon className="size-7" />}
+          {analyser ? <SendIcon className="size-6" /> : <MicIcon className="size-6" />}
         </button>
       )}
     </form>

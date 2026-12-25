@@ -8,13 +8,13 @@ const LANGUAGES: { id: VoiceLanguage; label: string; sample: string }[] = [
 
 function Switch(props: { label: string; detail: string; on: boolean; onToggle: () => void }) {
   return (
-    <button role="switch" aria-checked={props.on} onClick={props.onToggle} className="flex min-h-14 w-full items-center justify-between gap-4 text-left">
+    <button role="switch" aria-checked={props.on} onClick={props.onToggle} className="card flex w-full items-center p-5 justify-between gap-4 text-left">
       <span>
         <span className="block text-lg font-bold">{props.label}</span>
-        <span className="block text-muted">{props.detail}</span>
+        <span className="block text-[0.9375rem] leading-snug text-muted">{props.detail}</span>
       </span>
-      <span className={`flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition-colors ${props.on ? "bg-leaf" : "bg-muted"}`}>
-        <span className={`size-6 rounded-full bg-white transition-transform ${props.on ? "translate-x-6" : ""}`} />
+      <span className={`flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition-colors ${props.on ? "bg-leaf" : "bg-ink/30"}`}>
+        <span className={`size-6 rounded-full bg-white shadow transition-transform ${props.on ? "translate-x-6" : ""}`} />
       </span>
     </button>
   );
@@ -24,7 +24,7 @@ type Props = { voice: ReturnType<typeof useVoice>; demo: boolean; onDemo: () => 
 
 export function Settings({ voice, demo, onDemo }: Props) {
   return (
-    <div className="flex flex-col gap-8 px-6 pb-8 pt-6">
+    <div className="flex flex-col gap-4">
       <Switch
         label="Spoken replies"
         detail="Ishita answers when you speak, and reads reminders aloud."
@@ -32,25 +32,25 @@ export function Settings({ voice, demo, onDemo }: Props) {
         onToggle={voice.toggle}
       />
 
-      <fieldset disabled={!voice.enabled} className="disabled:opacity-50">
-        <legend className="text-lg font-bold">Ishita speaks in</legend>
-        <p className="text-muted">Tap one to hear it. The text on screen stays in English.</p>
+      <fieldset disabled={!voice.enabled} className="card p-5 disabled:opacity-50">
+        <legend className="float-left text-lg font-bold">Ishita speaks in</legend>
+        <p className="clear-both text-[0.9375rem] text-muted">Tap one to hear it. The text on screen stays in English.</p>
         <div className="mt-3 flex flex-col gap-2">
           {LANGUAGES.map(({ id, label, sample }) => (
-            <label key={id} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border-2 px-4 py-3 has-focus-visible:outline-3 ${voice.language === id ? "border-ink bg-mist" : "border-line"}`}>
+            <label key={id} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border px-4 py-3 transition-colors has-focus-visible:outline-3 ${voice.language === id ? "border-ink bg-lilac/60" : "border-line"}`}>
               <input type="radio" name="voice-language" value={id} checked={voice.language === id} onChange={() => voice.setLanguage(id)} className="size-5 accent-ink" />
               <span>
                 <span className="block font-bold">{label}</span>
-                <span className="block text-muted">{sample}</span>
+                <span className="block text-[0.9375rem] text-muted">{sample}</span>
               </span>
             </label>
           ))}
         </div>
       </fieldset>
 
-      <section>
+      <section className="card p-5">
         <h2 className="text-lg font-bold">You can speak in</h2>
-        <p className="text-muted">Hindi, Hinglish or English, whichever voice you choose.</p>
+        <p className="text-[0.9375rem] text-muted">Hindi, Hinglish or English, whichever voice you choose.</p>
       </section>
 
       <Contacts />
