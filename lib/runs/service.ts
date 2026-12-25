@@ -1,6 +1,8 @@
 import "server-only";
 import { Command } from "@langchain/langgraph";
+import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
+import { levelOf } from "@/lib/escalation/level";
 import { agentGraph, type Approval, type Pause } from "@/lib/agent/graph";
 import { friendly, RunError } from "./errors";
 import { DAY_MS, limit } from "./limits";
@@ -33,7 +35,7 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
         where: { id: runId },
         data: {
           status: "needs_approval",
-          reply: "Your plan is ready. Does this look right?",
+          reply: `${pause.message ?? "Your plan is ready."} Does this look right?`,
           plan: JSON.parse(JSON.stringify(pause.plan)),
         },
       });
@@ -42,7 +44,7 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
         status: typeof args.status === "string" ? args.status : null,
         newTitle: tool === "update_task" && typeof args.title === "string" ? args.title : null,
       }));
-      return { id: runId, status: "needs_approval", plan };
+      return { id: runId, status: "needs_approval", plan, message: pause.message };
     }
     const reply = state.reply ?? "Done.";
     // An approved plan keeps its items; a rejected one is emptied.
@@ -64,6 +66,17 @@ export async function startRun(sessionId: string, input: string): Promise<RunVie
   await checkLimits(sessionId);
   const run = await db().agentRun.create({ data: { sessionId, input } });
   return advance(run.id, { runId: run.id, sessionId, turns: [{ role: "user", content: input }] });
+}
+
+/** Starts a run from the user's answer to "what's stopping you?". */
+export async function startBlockerRun(sessionId: string, taskId: string, input: string): Promise<RunView> {
+  const task = await db().task.findFirst({ where: { id: taskId, sessionId, status: "pending" } });
+  if (!task || levelOf(task.remindAt, await sessionNow(sessionId)) !== "grey") {
+    throw new RunError(409, "That task isn't waiting for an answer.");
+  }
+  await checkLimits(sessionId);
+  const run = await db().agentRun.create({ data: { sessionId, input, blockedTaskId: taskId } });
+  return advance(run.id, { runId: run.id, sessionId, blockedTaskId: taskId, turns: [{ role: "user", content: input }] });
 }
 
 export async function resumeRun(

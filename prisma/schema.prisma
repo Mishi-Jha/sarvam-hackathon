@@ -52,18 +52,22 @@ enum RunStatus {
 
 /// One user message and everything the agent did with it. The id is also the LangGraph thread id.
 model AgentRun {
-  id        String       @id @default(uuid()) @db.Uuid
-  sessionId String       @db.Uuid
-  session   Session      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  input     String
-  status    RunStatus    @default(running)
-  plan      Json?
-  reply     String?
-  error     String?
-  llmCalls  Int          @default(0)
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
-  results   ToolResult[]
+  id            String       @id @default(uuid()) @db.Uuid
+  sessionId     String       @db.Uuid
+  session       Session      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  input         String
+  status        RunStatus    @default(running)
+  plan          Json?
+  reply         String?
+  error         String?
+  llmCalls      Int          @default(0)
+  /// Set when the message answers "what is stopping you?" about an ignored task.
+  blockedTaskId String?      @db.Uuid
+  /// The reason the agent chose: boring, confused, no_time or other.
+  reason        String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  results       ToolResult[]
 
   @@index([sessionId, createdAt])
   @@index([createdAt])

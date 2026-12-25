@@ -1,0 +1,61 @@
+/**
+ * What DOIT does when a task is ignored. This is the only file to edit to change the behaviour.
+ * It has no server code, because the app uses the timing too.
+ */
+
+/** Minutes after a reminder with no action from the user. */
+export const TIMING = {
+  /** Level 1: the task's card fades. */
+  fadeAfter: 30,
+  /** Level 2: the whole app goes grey and Ishita asks what is in the way. */
+  greyAfter: 60,
+};
+
+export const askWhatIsBlocking = (title: string) => `You've been putting this off: ${title}. What's stopping you?`;
+
+/** Answers the user can tap instead of speaking. */
+export const QUICK_ANSWERS = ["It's boring", "I don't know where to start", "I have no time"];
+
+export const REASONS = ["boring", "confused", "no_time", "other"] as const;
+export type Reason = (typeof REASONS)[number];
+
+type Rule = {
+  /** Tells the model when this reason fits. */
+  means: string;
+  /** Tells the model what small task to suggest. Null means no small task. */
+  smallStep: string | null;
+  /** When the small task is due: minutes from now, or the next time the clock shows this. */
+  start: { inMinutes: number } | { at: string };
+  /** Asked once before suggesting anything. */
+  askFirst: { text: string; options: string[] } | null;
+};
+
+export const RULES: Record<Reason, Rule> = {
+  boring: {
+    means: "The task is dull, tedious or unpleasant, but they know how to do it.",
+    smallStep: "The same task for just 5 minutes, after which they may stop. Example: 'Work on the report for 5 minutes'.",
+    start: { inMinutes: 5 },
+    askFirst: null,
+  },
+  confused: {
+    means: "They do not know how to do it or where to begin, or it feels too big.",
+    smallStep: "Only the very first physical action, doable in 2 minutes. Example: 'Open the report file and write the title'.",
+    start: { inMinutes: 5 },
+    askFirst: null,
+  },
+  no_time: {
+    means: "They are busy, travelling, tired from work, or say they will do it at another time.",
+    smallStep: "A 10 minute version of the task. Example: 'Spend 10 minutes on the report'.",
+    start: { at: "21:00" },
+    askFirst: null,
+  },
+  other: {
+    means: "Anything else, such as not feeling like it, fear, waiting for someone, or an unclear answer.",
+    smallStep: null,
+    start: { inMinutes: 5 },
+    askFirst: { text: "That's okay. Is this still important to you?", options: ["Yes, move it to tomorrow", "No, drop it"] },
+  },
+};
+
+/** The original task is kept, and its reminder moves to this time on the next day. */
+export const ORIGINAL_REMINDER_AT = "09:00";

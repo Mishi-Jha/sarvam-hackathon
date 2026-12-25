@@ -5,6 +5,8 @@ import { sessionNow } from "@/lib/clock";
 import { formatDue } from "@/lib/dates/format";
 import { reminderFor } from "@/lib/dates/reminder";
 import { db } from "@/lib/db";
+import { diagnose } from "@/lib/escalation/diagnose";
+import { propose } from "@/lib/escalation/propose";
 import { chatWithTools } from "@/lib/sarvam/chat";
 import { registry } from "@/lib/tools/registry";
 import { buildPlan, type PlanItem, type Question } from "./plan";
@@ -16,6 +18,10 @@ const MAX_USER_TURNS = 5;
 const State = Annotation.Root({
   runId: Annotation<string>,
   sessionId: Annotation<string>,
+  /** The ignored task, when this run is about what is stopping the user. */
+  blockedTaskId: Annotation<string | null>({ reducer: (_, b) => b, default: () => null }),
+  /** Said above the plan. */
+  message: Annotation<string | null>({ reducer: (_, b) => b, default: () => null }),
   turns: Annotation<Turn[]>({ reducer: (a, b) => a.concat(b), default: () => [] }),
   plan: Annotation<PlanItem[]>({ reducer: (_, b) => b, default: () => [] }),
   question: Annotation<Question | null>({ reducer: (_, b) => b, default: () => null }),
@@ -23,14 +29,20 @@ const State = Annotation.Root({
 });
 type S = typeof State.State;
 
-export type Pause = { kind: "question"; question: Question } | { kind: "approval"; plan: PlanItem[] };
+export type Pause = { kind: "question"; question: Question } | { kind: "approval"; plan: PlanItem[]; message: string | null };
 export type Edit = { index: number; include: boolean; title?: string; due?: string | null };
 export type Approval = { approved: false } | { approved: true; edits: Edit[] };
 
+const tangled = (state: S) => state.turns.filter((t) => t.role === "user").length > MAX_USER_TURNS;
+const TANGLED = "We got a bit tangled. Tell me again in a new message.";
+const asking = (question: Question): Turn[] => [{ role: "assistant", content: question.text }];
+
+/** Counted before each model call, so failed attempts also use up the daily limit. */
+const countCall = (state: S) =>
+  db().agentRun.update({ where: { id: state.runId }, data: { llmCalls: { increment: 1 } } });
+
 async function understandNode(state: S): Promise<Partial<S>> {
-  if (state.turns.filter((t) => t.role === "user").length > MAX_USER_TURNS) {
-    return { reply: "We got a bit tangled. Tell me again in a new message." };
-  }
+  if (tangled(state)) return { reply: TANGLED };
   const tasks = await db().task.findMany({
     where: { sessionId: state.sessionId, status: "pending" },
     select: { id: true, title: true },
@@ -42,16 +54,40 @@ async function understandNode(state: S): Promise<Partial<S>> {
     now: await sessionNow(state.sessionId),
     tasks: tasks.map((t) => t.title),
     chat: async (messages, tools) => {
-      // Counted before the call so failed attempts also use up the daily limit.
-      await db().agentRun.update({ where: { id: state.runId }, data: { llmCalls: { increment: 1 } } });
+      await countCall(state);
       return chatWithTools(messages, tools);
     },
   });
   const { plan, question } = result.calls.length
     ? buildPlan(result.calls, tasks)
     : { plan: [], question: { text: result.reply ?? "Could you tell me a little more?", options: [] } };
-  return { plan, question, turns: question ? [{ role: "assistant", content: question.text }] : [] };
+  return { plan, question, turns: question ? asking(question) : [] };
 }
+
+/** Works out why an ignored task is stuck, then applies the rule for that reason. */
+async function diagnoseNode(state: S): Promise<Partial<S>> {
+  if (tangled(state)) return { reply: TANGLED };
+  const task = await db().task.findFirst({
+    where: { id: state.blockedTaskId!, sessionId: state.sessionId, status: "pending" },
+    select: { id: true, title: true },
+  });
+  if (!task) return { reply: "That task is no longer open." };
+
+  const result = await diagnose(task.title, state.turns, async (...request) => {
+    await countCall(state);
+    return chatWithTools(...request);
+  });
+  if (!result) {
+    const question = { text: "I didn't get that. What's stopping you, in a few words?", options: [] };
+    return { question, turns: asking(question) };
+  }
+  await db().agentRun.update({ where: { id: state.runId }, data: { reason: result.reason } });
+  const alreadyAsked = state.turns.some((t) => t.role === "assistant");
+  const { plan, question } = propose(result, task, await sessionNow(state.sessionId), alreadyAsked);
+  return { plan, question, message: result.message, turns: question ? asking(question) : [] };
+}
+
+const firstStep = (state: S) => (state.blockedTaskId ? "diagnose" : "understand");
 
 function afterUnderstand(state: S) {
   if (state.reply) return END;
@@ -65,7 +101,7 @@ function clarifyNode(state: S): Partial<S> {
 }
 
 function approveNode(state: S): Partial<S> {
-  const decision = interrupt<Pause, Approval>({ kind: "approval", plan: state.plan });
+  const decision = interrupt<Pause, Approval>({ kind: "approval", plan: state.plan, message: state.message });
   if (!decision.approved) return { plan: [], reply: "Okay, nothing was changed." };
 
   const edits = new Map(decision.edits.map((e) => [e.index, e]));
@@ -120,12 +156,14 @@ function build() {
   const checkpointer = PostgresSaver.fromConnString(process.env.DATABASE_URL!, { schema: CHECKPOINT_SCHEMA });
   return new StateGraph(State)
     .addNode("understand", understandNode)
+    .addNode("diagnose", diagnoseNode)
     .addNode("clarify", clarifyNode)
     .addNode("approve", approveNode)
     .addNode("act", actNode)
-    .addEdge(START, "understand")
+    .addConditionalEdges(START, firstStep, ["understand", "diagnose"])
+    .addConditionalEdges("diagnose", afterUnderstand, ["clarify", "approve", "act", END])
     .addConditionalEdges("understand", afterUnderstand, ["clarify", "approve", "act", END])
-    .addEdge("clarify", "understand")
+    .addConditionalEdges("clarify", firstStep, ["understand", "diagnose"])
     .addConditionalEdges("approve", (s: S) => (s.reply ? END : "act"), ["act", END])
     .addEdge("act", END)
     .compile({ checkpointer });

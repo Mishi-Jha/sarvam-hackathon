@@ -12,7 +12,7 @@ export type PlanItemView = {
 
 export type RunView =
   | { id: string; status: "needs_answer"; question: { text: string; options: string[] } }
-  | { id: string; status: "needs_approval"; plan: PlanItemView[] }
+  | { id: string; status: "needs_approval"; plan: PlanItemView[]; message: string | null }
   | { id: string; status: "done"; reply: string };
 
 export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null; remindAt: string | null };
