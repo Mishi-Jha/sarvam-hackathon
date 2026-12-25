@@ -1,0 +1,25 @@
+[
+  {
+    "id": "example-roman",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "Kal subah mummy ko call karna hai aur bijli ka bill bharna hai",
+    "expect": {
+      "calls": [
+        { "tool": "create_task", "due": "2026-12-27T09:00" },
+        { "tool": "create_task" }
+      ]
+    }
+  },
+  {
+    "id": "example-devanagari",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "परसों शाम को doctor के पास जाना है",
+    "expect": { "calls": [{ "tool": "create_task", "due": "2026-12-28T18:00" }] }
+  },
+  {
+    "id": "example-ask",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "Rahul ko paise bhej do",
+    "expect": { "ask": true }
+  }
+]
