@@ -1,13 +1,23 @@
 import "server-only";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
 import { PrismaClient } from "@/lib/generated/prisma/client";
 
-const store = globalThis as typeof globalThis & { doitDb?: PrismaClient };
+const store = globalThis as typeof globalThis & { doitPool?: Pool; doitDb?: PrismaClient };
 
-/** Created on first use and kept across hot reloads. */
-export function db(): PrismaClient {
+/** One set of connections for Prisma and LangGraph. Created on first use and kept across hot reloads. */
+export function pool(): Pool {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is missing. Add it to .env.");
-  store.doitDb ??= new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  if (!store.doitPool) {
+    store.doitPool = new Pool({ connectionString });
+    // Hosted databases close idle connections. Without a listener, each one is an uncaught exception.
+    store.doitPool.on("error", (error) => console.warn("idle database connection closed:", error.message));
+  }
+  return store.doitPool;
+}
+
+export function db(): PrismaClient {
+  store.doitDb ??= new PrismaClient({ adapter: new PrismaPg(pool()) });
   return store.doitDb;
 }

@@ -4,7 +4,7 @@ import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 import { sessionNow } from "@/lib/clock";
 import { formatDue } from "@/lib/dates/format";
 import { reminderFor } from "@/lib/dates/reminder";
-import { db } from "@/lib/db";
+import { db, pool } from "@/lib/db";
 import { diagnose } from "@/lib/escalation/diagnose";
 import { propose } from "@/lib/escalation/propose";
 import { chatWithTools } from "@/lib/sarvam/chat";
@@ -157,7 +157,7 @@ function describeList(tasks: { title: string }[]) {
 }
 
 function build() {
-  const checkpointer = PostgresSaver.fromConnString(process.env.DATABASE_URL!, { schema: CHECKPOINT_SCHEMA });
+  const checkpointer = new PostgresSaver(pool(), undefined, { schema: CHECKPOINT_SCHEMA });
   return new StateGraph(State)
     .addNode("understand", understandNode)
     .addNode("diagnose", diagnoseNode)
