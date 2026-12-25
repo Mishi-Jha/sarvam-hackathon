@@ -5,12 +5,12 @@ acts once you approve it, and follows up when you ignore it.
 
 Built for the Sarvam Year-End Hackathon (track: Stop Procrastinating).
 
-**Status:** Phase 4 of 5. You can speak or type tasks, approve or edit the plan, hear replies, and get
-reminders while the app is open. Ignore one, and DOIT asks why and suggests a change. It can also prepare a UPI payment for you to finish in your own UPI app.
+- **Demo:** link coming once deployed
+- **Video:** coming soon
 
-- Demo: not deployed yet
-- Video: not recorded yet
-- Screenshots: to be added with the first screens
+| Say it, check the plan | Ignore it, and the app goes grey | Get a smaller step | Pay with your approval |
+|---|---|---|---|
+| ![A plan with two tasks to approve](docs/screenshots/plan.png) | ![The grey app asking what is stopping you](docs/screenshots/ignored.png) | ![A 5 minute version of the ignored task](docs/screenshots/change.png) | ![A payment showing the payee, UPI ID and amount](docs/screenshots/payment.png) |
 
 ## The problem
 
@@ -110,6 +110,15 @@ npm run dev
 | `npm test` | Unit tests |
 | `npm run typecheck`, `npm run lint` | Static checks |
 
+## Deploy
+
+The app runs on Vercel with a Neon Postgres database, both in Singapore, the closest region they share to India.
+
+1. Import the repository in Vercel and add `SARVAM_API_KEY`.
+2. In the project's Storage tab, create a Neon database in Singapore and connect it. This sets `DATABASE_URL`
+   and `DATABASE_URL_UNPOOLED`.
+3. Redeploy. [vercel.json](vercel.json) updates the tables before each build.
+
 ## Limitations
 
 - Reminders show only while the app is open. A browser may block the reminder's voice until you have tapped
@@ -121,4 +130,6 @@ npm run dev
 - DOIT cannot see your bank, so a payment is marked as paid only on your word.
 - Repeating tasks are saved once, and the plan says so.
 - Clearing cookies loses the task list, because there are no accounts.
+- The model is not perfect. On the 20 test sentences, most runs miss none or one.
+- Tested in Chrome, and without voice in Safari's engine. The mic and voice are not tested on an iPhone yet.
 - "Next month", "weekend" and other vague dates make the app ask instead of guessing.
