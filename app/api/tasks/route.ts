@@ -1,14 +1,15 @@
 import { db } from "@/lib/db";
 import { dueFromDb } from "@/lib/dates/due";
-import type { TaskList, TaskView } from "@/lib/runs/types";
+import type { PaymentView, TaskList, TaskView } from "@/lib/runs/types";
 import { currentSession } from "@/lib/session";
+import { upiLink } from "@/lib/upi/upi";
 
 const DAY_MS = 24 * 60 * 60_000;
 
-/** Pending tasks, plus anything finished in the last day, and the demo clock. */
+/** Pending tasks, plus anything finished in the last day, payments that still need the user, and the demo clock. */
 export async function GET() {
   const sessionId = await currentSession();
-  if (!sessionId) return Response.json({ tasks: [], demoMinutes: null } satisfies TaskList);
+  if (!sessionId) return Response.json({ tasks: [], payments: [], demoMinutes: null } satisfies TaskList);
   const session = await db().session.findUniqueOrThrow({ where: { id: sessionId }, select: { demoMinutes: true } });
   const tasks = await db().task.findMany({
     where: {
@@ -17,7 +18,21 @@ export async function GET() {
     },
     orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
   });
+  const payments = await db().payment.findMany({
+    where: { sessionId, status: { in: ["prepared", "opened"] } },
+    orderBy: { createdAt: "asc" },
+  });
   return Response.json({
+    payments: payments.map((p): PaymentView => ({
+      id: p.id,
+      runId: p.runId,
+      name: p.name,
+      upiId: p.upiId,
+      amount: p.amountPaise / 100,
+      note: p.note,
+      status: p.status === "opened" ? "opened" : "prepared",
+      link: upiLink(p),
+    })),
     demoMinutes: session.demoMinutes,
     tasks: tasks.map((t): TaskView => ({
       id: t.id,

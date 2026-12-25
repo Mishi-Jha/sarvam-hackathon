@@ -2,11 +2,12 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { dayRange, dueToDb } from "@/lib/dates/due";
 import { whenSchema } from "@/lib/dates/when";
+import type { Contact } from "@/lib/upi/upi";
 
-export type ToolContext = { sessionId: string };
+export type ToolContext = { sessionId: string; runId: string };
 
 /** A validated call whose date and target task have been worked out in code. */
-export type ResolvedCall<Args> = { args: Args; due: string | null; taskId: string | null; remindAt: string | null };
+export type ResolvedCall<Args> = { args: Args; due: string | null; taskId: string | null; remindAt: string | null; payee: Contact | null };
 
 export type Tool<S extends z.ZodType = z.ZodType> = {
   name: string;
@@ -15,16 +16,10 @@ export type Tool<S extends z.ZodType = z.ZodType> = {
   requiresApproval: boolean;
   /** True when a past date makes sense, e.g. listing yesterday's tasks. */
   allowPast?: boolean;
-  /** False until the tool is built. It is shown in the plan but never run. */
-  available: boolean;
   execute: (call: ResolvedCall<z.infer<S>>, context: ToolContext) => Promise<unknown>;
 };
 
 const defineTool = <S extends z.ZodType>(tool: Tool<S>) => tool as unknown as Tool;
-
-const notBuilt = async (): Promise<never> => {
-  throw new Error("This tool is not built yet.");
-};
 
 const taskRef = z.string().min(1).describe("Which existing task, in the user's words");
 
@@ -39,7 +34,6 @@ const tools: Tool[] = [
       repeats: z.boolean().optional().describe("true if they want it regularly: 'roz', 'har Monday'"),
     }),
     requiresApproval: true,
-    available: true,
     execute: ({ args, due, remindAt }, { sessionId }) =>
       db().task.create({
         data: { sessionId, title: args.title, ...dueToDb(due), remindAt: dueToDb(remindAt).dueAt },
@@ -58,7 +52,6 @@ const tools: Tool[] = [
       })
       .refine((a) => a.status || a.title || a.when, "Give at least one of status, title or when"),
     requiresApproval: true,
-    available: true,
     execute: async ({ args, due, taskId, remindAt }, { sessionId }) => {
       if (!taskId) throw new Error("No matching task.");
       // The sessionId filter stops one user from changing another user's task.
@@ -83,7 +76,6 @@ const tools: Tool[] = [
     }),
     requiresApproval: false,
     allowPast: true,
-    available: true,
     execute: ({ args, due }, { sessionId }) =>
       db().task.findMany({
         where: {
@@ -101,7 +93,6 @@ const tools: Tool[] = [
       "Set or change the reminder time of a task that ALREADY exists. For something new, use create_task with 'when'.",
     schema: z.strictObject({ task: taskRef, when: whenSchema }),
     requiresApproval: true,
-    available: true,
     execute: async ({ taskId, remindAt }, { sessionId }) => {
       if (!taskId || !remindAt) throw new Error("No matching task or time.");
       const { count } = await db().task.updateMany({
@@ -118,12 +109,21 @@ const tools: Tool[] = [
       "Prepare a UPI payment to a saved contact when the user wants to send money now. Never moves money. A payment to make later is a create_task.",
     schema: z.strictObject({
       contact: z.string().min(1).describe("Name or relation as spoken: 'Rahul', 'bhai', 'mummy'. The app matches it to a saved contact, so a relation is enough. Never a UPI ID or phone number"),
-      amount: z.number().positive().max(100_000).describe("Rupees"),
-      note: z.string().max(80).optional(),
+      amount: z.number().min(1).max(100_000).refine((n) => Math.round(n * 100) / 100 === n, "At most 2 decimals").describe("Rupees"),
+      note: z.string().max(80).optional().describe("What it is for, only if the user said so"),
     }),
     requiresApproval: true,
-    available: false,
-    execute: notBuilt,
+    execute: async ({ args, payee }, { sessionId, runId }) => {
+      // The payee must still be the saved contact the user saw when they approved.
+      const contact = payee && (await db().contact.findFirst({ where: { id: payee.id, sessionId, upiId: payee.upiId } }));
+      if (!contact) throw new Error("The contact changed after approval.");
+      return db().payment.create({
+        data: {
+          sessionId, runId, name: contact.name, upiId: contact.upiId,
+          amountPaise: Math.round(args.amount * 100), note: args.note,
+        },
+      });
+    },
   }),
 ];
 

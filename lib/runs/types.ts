@@ -4,21 +4,35 @@ export type PlanItemView = {
   title: string;
   due: string | null;
   deadline: boolean;
-  available: boolean;
+  /** Set when this is a payment to the person in title. */
+  payment: { upiId: string; amount: number; note: string | null } | null;
   note: string | null;
   status: string | null;
   newTitle: string | null;
 };
 
 export type RunView =
-  | { id: string; status: "needs_answer"; question: { text: string; options: string[] } }
+  | { id: string; status: "needs_answer"; question: { text: string; options: string[]; addContact?: string } }
   | { id: string; status: "needs_approval"; plan: PlanItemView[]; message: string | null }
   | { id: string; status: "done"; reply: string };
 
 export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null; remindAt: string | null };
 
+/** A payment that still needs the user: not opened yet, or opened and not confirmed. */
+export type PaymentView = {
+  id: string;
+  runId: string;
+  name: string;
+  upiId: string;
+  amount: number;
+  note: string | null;
+  status: "prepared" | "opened";
+  link: string;
+};
+export type PaymentAction = "opened" | "paid" | "not_paid" | "cancelled";
+
 /** demoMinutes is how far the demo clock is ahead, or null when demo mode is off. */
-export type TaskList = { tasks: TaskView[]; demoMinutes: number | null };
+export type TaskList = { tasks: TaskView[]; payments: PaymentView[]; demoMinutes: number | null };
 
 export type TaskAction = "done" | "undo" | "snooze";
 export type DemoAction = "on" | "off" | "skip" | "next";

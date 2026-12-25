@@ -5,8 +5,8 @@ acts once you approve it, and follows up when you ignore it.
 
 Built for the Sarvam Year-End Hackathon (track: Stop Procrastinating).
 
-**Status:** Phase 3 of 5. You can speak or type tasks, approve or edit the plan, hear replies, and get
-reminders while the app is open. Ignore one, and DOIT asks why and suggests a change. UPI is not built yet.
+**Status:** Phase 4 of 5. You can speak or type tasks, approve or edit the plan, hear replies, and get
+reminders while the app is open. Ignore one, and DOIT asks why and suggests a change. It can also prepare a UPI payment for you to finish in your own UPI app.
 
 - Demo: not deployed yet
 - Video: not recorded yet
@@ -36,6 +36,16 @@ the small step does not hide the real work. The timing and all four rules are in
 
 **See it in a minute:** add a task for tomorrow, turn on Demo mode in Settings, tap "Next reminder", then
 "+30 min" twice. Demo mode moves only your session's clock, and a bar shows it is on.
+
+## Paying someone
+
+Say "Rahul ko 500 rupaye bhej do". DOIT never moves money:
+
+1. The UPI ID comes from a contact you typed in. The model sees only contact names, and
+   [lib/upi/upi.ts](lib/upi/upi.ts) matches the name in code. If the match is unsure, DOIT asks.
+2. You see the payee, UPI ID and amount, and approve them.
+3. DOIT opens a `upi://pay` link in your UPI app, where you confirm with your PIN.
+4. DOIT asks if the payment went through, and keeps asking until you answer. It never assumes success.
 
 ## Where Sarvam is used
 
@@ -106,7 +116,9 @@ npm run dev
   the page once, but the card always shows.
 - While the app is grey, what you say is taken as the answer about that task. Tap "Done" or "In 1 hour" to
   get back to adding tasks.
-- UPI payments are understood but do not run yet.
+- A UPI app may refuse a link that pays a personal UPI ID. The payment card has "Copy UPI ID" for that. On a
+  computer the link usually opens nothing.
+- DOIT cannot see your bank, so a payment is marked as paid only on your word.
 - Repeating tasks are saved once, and the plan says so.
 - Clearing cookies loses the task list, because there are no accounts.
 - "Next month", "weekend" and other vague dates make the app ask instead of guessing.

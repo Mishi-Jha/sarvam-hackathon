@@ -16,6 +16,8 @@ model Session {
   tasks       Task[]
   runs        AgentRun[]
   voice       VoiceCall[]
+  contacts    Contact[]
+  payments    Payment[]
 }
 
 enum TaskStatus {
@@ -102,4 +104,44 @@ model VoiceCall {
 
   @@index([sessionId, createdAt])
   @@index([createdAt])
+}
+
+/// Someone the user pays. The UPI ID is always typed by the user.
+model Contact {
+  id        String   @id @default(uuid()) @db.Uuid
+  sessionId String   @db.Uuid
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  name      String
+  /// The name in lower case, so "Rahul" and "rahul" cannot both be saved.
+  nameKey   String
+  upiId     String
+  createdAt DateTime @default(now())
+
+  @@unique([sessionId, nameKey])
+}
+
+enum PaymentStatus {
+  prepared
+  opened
+  paid
+  not_paid
+  cancelled
+}
+
+/// A payment the user approved. DOIT only opens the UPI app; paid means the user said it went through.
+model Payment {
+  id          String        @id @default(uuid()) @db.Uuid
+  sessionId   String        @db.Uuid
+  session     Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  runId       String        @db.Uuid
+  /// Copied from the contact, so later changes to the contact do not rewrite history.
+  name        String
+  upiId       String
+  amountPaise Int
+  note        String?
+  status      PaymentStatus @default(prepared)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([sessionId, status])
 }

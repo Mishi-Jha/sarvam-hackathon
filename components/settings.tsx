@@ -1,3 +1,4 @@
+import { Contacts } from "./contacts";
 import type { useVoice, VoiceLanguage } from "./use-voice";
 
 const LANGUAGES: { id: VoiceLanguage; label: string; sample: string }[] = [
@@ -53,6 +54,8 @@ export function Settings({ voice, demo, onDemo }: Props) {
         <h2 className="text-lg font-bold">You can speak in</h2>
         <p className="text-muted">Hindi, Hinglish or English, whichever voice you choose.</p>
       </section>
+
+      <Contacts />
 
       <Switch
         label="Demo mode"

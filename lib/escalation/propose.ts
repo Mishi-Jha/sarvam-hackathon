@@ -18,7 +18,7 @@ function startTime(start: { inMinutes: number } | { at: string }, now: Date): st
 }
 
 const item = (tool: string, task: OpenTask, args: Record<string, unknown>, due: string | null): PlanItem => ({
-  tool, args, title: task.title, due, deadline: false, taskId: task.id, requiresApproval: true, available: true, note: null,
+  tool, args, title: task.title, due, deadline: false, taskId: task.id, requiresApproval: true, payee: null, note: null,
 });
 
 /**

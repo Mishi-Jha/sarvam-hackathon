@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatDue, formatTime } from "@/lib/dates/format";
 import { reminderFor } from "@/lib/dates/reminder";
 import type { PlanItemView } from "@/lib/runs/types";
+import { formatRupees } from "@/lib/upi/upi";
 import { CheckIcon } from "./icons";
 
 type Edit = { index: number; include: boolean; title?: string; due?: string | null };
@@ -16,7 +17,7 @@ const dueOf = (d: Draft) => (d.date ? (d.time ? `${d.date}T${d.time}` : d.date) 
 /** One line saying what will happen, including when the reminder comes. */
 function summary(item: PlanItemView, due: string | null, now: number): string {
   if (item.tool === "list_tasks") return "Show your list";
-  if (!item.available) return "";
+  if (item.payment) return item.payment.note ? `Note: ${item.payment.note}` : "";
   const remindAt = reminderFor(due, item.deadline, new Date(now));
   if (item.tool === "set_reminder") return remindAt ? `Reminder: ${formatDue(remindAt, now)}` : "";
   if (item.tool === "create_task") {
@@ -38,7 +39,7 @@ export function PlanCard({ plan, message, now, busy, onDecide }: Props) {
   const [editing, setEditing] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>(() =>
     plan.map((item) => ({
-      include: item.available,
+      include: true,
       title: item.title,
       date: item.due?.slice(0, 10) ?? "",
       time: item.due?.slice(11) ?? "",
@@ -75,7 +76,7 @@ export function PlanCard({ plan, message, now, busy, onDecide }: Props) {
                 role="checkbox"
                 aria-checked={draft.include}
                 aria-label={`Include ${draft.title}`}
-                disabled={!item.available || busy}
+                disabled={busy}
                 onClick={() => change(i, { include: !draft.include })}
                 className="-ml-2.5 grid size-12 shrink-0 place-items-center disabled:opacity-40"
               >
@@ -94,8 +95,9 @@ export function PlanCard({ plan, message, now, busy, onDecide }: Props) {
                   </div>
                 ) : (
                   <>
-                    <p className="text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{draft.title}</p>
-                    <p className="text-sm text-muted">{summary(item, item.tool === "create_task" ? dueOf(draft) : item.due, now)}</p>
+                    <p className="text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{item.payment ? `${formatRupees(item.payment.amount)} to ${item.title}` : draft.title}</p>
+                    {item.payment && <p className="font-semibold [overflow-wrap:anywhere]">UPI ID: {item.payment.upiId}</p>}
+                    <p className="text-sm text-muted [overflow-wrap:anywhere]">{summary(item, item.tool === "create_task" ? dueOf(draft) : item.due, now)}</p>
                   </>
                 )}
                 {item.note && <p className="mt-1 text-sm text-danger">{item.note}</p>}
@@ -109,6 +111,7 @@ export function PlanCard({ plan, message, now, busy, onDecide }: Props) {
           );
         })}
       </ul>
+      {plan.some((item) => item.payment) && <p className="mt-3">Check the UPI ID. No money moves until you confirm in your UPI app.</p>}
       <div className="mt-4 flex gap-2">
         <button onClick={approve} disabled={busy || invalid} className="min-h-14 flex-1 rounded-full bg-ink text-lg font-bold text-white disabled:opacity-40">
           Yes, do it

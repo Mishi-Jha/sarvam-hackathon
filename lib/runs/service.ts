@@ -39,8 +39,9 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
           plan: JSON.parse(JSON.stringify(pause.plan)),
         },
       });
-      const plan = pause.plan.map(({ tool, args, title, due, deadline, available, note }) => ({
-        tool, title, due, deadline, available, note,
+      const plan = pause.plan.map(({ tool, args, title, due, deadline, payee, note }) => ({
+        tool, title, due, deadline, note,
+        payment: payee ? { upiId: payee.upiId, amount: Number(args.amount), note: typeof args.note === "string" ? args.note : null } : null,
         status: typeof args.status === "string" ? args.status : null,
         newTitle: tool === "update_task" && typeof args.title === "string" ? args.title : null,
       }));

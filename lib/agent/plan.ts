@@ -2,10 +2,11 @@ import { isDeadline } from "@/lib/dates/reminder";
 import type { AskReason } from "@/lib/dates/resolve";
 import type { When } from "@/lib/dates/when";
 import { registry } from "@/lib/tools/registry";
+import { findContact, type Contact } from "@/lib/upi/upi";
 import type { PlannedCall } from "./understand";
 
 export type OpenTask = { id: string; title: string };
-export type Question = { text: string; options: string[] };
+export type Question = { text: string; options: string[]; /** Asks for the UPI ID of this person. */ addContact?: string };
 
 export type PlanItem = {
   tool: string;
@@ -16,7 +17,8 @@ export type PlanItem = {
   deadline: boolean;
   taskId: string | null;
   requiresApproval: boolean;
-  available: boolean;
+  /** Who to pay. Always a saved contact. */
+  payee: Contact | null;
   note: string | null;
 };
 
@@ -53,6 +55,7 @@ function askWhen(reason: AskReason, title: string, when: When): Question {
 export function buildPlan(
   calls: PlannedCall[],
   tasks: OpenTask[],
+  contacts: Contact[] = [],
 ): { plan: PlanItem[]; question: Question | null } {
   const plan: PlanItem[] = [];
   for (const { tool: name, args, due } of calls) {
@@ -71,7 +74,21 @@ export function buildPlan(
       target = found[0];
     }
 
-    const title = String(target?.title ?? args.title ?? args.contact ?? "Your tasks");
+    let payee: Contact | null = null;
+    if (name === "prepare_upi") {
+      const spoken = String(args.contact);
+      const { found, sure } = findContact(spoken, contacts);
+      if (!found.length) {
+        const text = `I don't have a UPI ID for ${spoken}. Add it once and I'll remember it.`;
+        return { plan: [], question: { text, options: [], addContact: spoken.slice(0, 60) } };
+      }
+      if (!sure) {
+        return { plan: [], question: { text: "Who do you want to pay?", options: [...found.slice(0, 4).map((c) => c.name), "Someone else"] } };
+      }
+      payee = found[0];
+    }
+
+    const title = String(payee?.name ?? target?.title ?? args.title ?? "Your tasks");
     if (due && !due.ok) {
       return { plan: [], question: askWhen(due.reason, title, args.when as When) };
     }
@@ -83,12 +100,8 @@ export function buildPlan(
       deadline: args.when ? isDeadline((args.when as When).phrase) : false,
       taskId: target?.id ?? null,
       requiresApproval: tool.requiresApproval,
-      available: tool.available,
-      note: !tool.available
-        ? "This feature isn't ready yet."
-        : args.repeats
-          ? "Repeating isn't supported, so this is saved once."
-          : null,
+      payee,
+      note: args.repeats ? "Repeating isn't supported, so this is saved once." : null,
     });
   }
   return { plan, question: null };

@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { diagnose } from "@/lib/escalation/diagnose";
 import { propose } from "@/lib/escalation/propose";
 import { chatWithTools } from "@/lib/sarvam/chat";
+import { formatRupees } from "@/lib/upi/upi";
 import { registry } from "@/lib/tools/registry";
 import { buildPlan, type PlanItem, type Question } from "./plan";
 import { understand, type Turn } from "./understand";
@@ -49,17 +50,23 @@ async function understandNode(state: S): Promise<Partial<S>> {
     orderBy: { createdAt: "desc" },
     take: 50,
   });
+  const contacts = await db().contact.findMany({
+    where: { sessionId: state.sessionId },
+    select: { id: true, name: true, upiId: true },
+  });
   const result = await understand({
     turns: state.turns,
     now: await sessionNow(state.sessionId),
     tasks: tasks.map((t) => t.title),
+    // Names only. The model never sees a UPI ID.
+    contacts: contacts.map((c) => c.name),
     chat: async (messages, tools) => {
       await countCall(state);
       return chatWithTools(messages, tools);
     },
   });
   const { plan, question } = result.calls.length
-    ? buildPlan(result.calls, tasks)
+    ? buildPlan(result.calls, tasks, contacts)
     : { plan: [], question: { text: result.reply ?? "Could you tell me a little more?", options: [] } };
   return { plan, question, turns: question ? asking(question) : [] };
 }
@@ -92,7 +99,7 @@ const firstStep = (state: S) => (state.blockedTaskId ? "diagnose" : "understand"
 function afterUnderstand(state: S) {
   if (state.reply) return END;
   if (state.question) return "clarify";
-  return state.plan.some((i) => i.requiresApproval && i.available) ? "approve" : "act";
+  return state.plan.some((i) => i.requiresApproval) ? "approve" : "act";
 }
 
 function clarifyNode(state: S): Partial<S> {
@@ -123,19 +130,16 @@ async function actNode(state: S): Promise<Partial<S>> {
   const now = await sessionNow(state.sessionId);
 
   for (const item of state.plan) {
-    if (!item.available) {
-      failed.push(`"${item.title}": ${item.note}`);
-      continue;
-    }
     const remindAt = reminderFor(item.due, item.deadline, now);
-    const call = { args: item.args, due: item.due, taskId: item.taskId, remindAt };
+    const call = { args: item.args, due: item.due, taskId: item.taskId, remindAt, payee: item.payee };
     const log = { runId: state.runId, tool: item.tool, args: JSON.parse(JSON.stringify(call)) };
     try {
-      const result = await registry.get(item.tool)!.execute(call, { sessionId: state.sessionId });
+      const result = await registry.get(item.tool)!.execute(call, { sessionId: state.sessionId, runId: state.runId });
       await db().toolResult.create({ data: { ...log, ok: true, result: JSON.parse(JSON.stringify(result)) } });
       if (item.tool === "create_task") created++;
       else if (item.tool === "list_tasks") done.push(describeList(result as { title: string }[]));
       else if (item.tool === "set_reminder") done.push(`Reminder for "${item.title}" set: ${formatDue(remindAt!, now.getTime())}.`);
+      else if (item.tool === "prepare_upi") done.push(`Your payment of ${formatRupees(Number(item.args.amount))} to ${item.title} is ready. Finish it in your UPI app.`);
       else done.push(item.args.status === "done" ? `"${item.title}" is done. Nice work!` : `"${item.title}" is updated.`);
     } catch (error) {
       await db().toolResult.create({ data: { ...log, ok: false, error: (error as Error).message } });

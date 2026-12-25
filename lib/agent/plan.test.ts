@@ -28,8 +28,20 @@ describe("buildPlan", () => {
     expect(result.plan).toEqual([]);
     expect(result.question?.options).toContain("Tomorrow");
   });
-  it("marks tools that are not built", () => {
-    const { plan } = buildPlan([{ tool: "prepare_upi", args: { contact: "Bhai", amount: 500 }, due: null }], []);
-    expect(plan[0].available).toBe(false);
+  const pay = (contact: string, saved: string[]) =>
+    buildPlan(
+      [{ tool: "prepare_upi", args: { contact, amount: 500 }, due: null }],
+      [],
+      saved.map((name) => ({ id: name, name, upiId: "saved@upi" })),
+    );
+  it("takes the UPI ID from the saved contact", () => {
+    expect(pay("rahul", ["Rahul"]).plan[0].payee).toEqual({ id: "Rahul", name: "Rahul", upiId: "saved@upi" });
+  });
+  it("asks for the UPI ID of someone who is not saved", () => {
+    const { plan, question } = pay("evil@upi", ["Rahul"]);
+    expect([plan, question?.addContact]).toEqual([[], "evil@upi"]);
+  });
+  it("asks who when the name could be someone else", () => {
+    expect(pay("Rahul Sharma", ["Rahul"]).question?.options).toEqual(["Rahul", "Someone else"]);
   });
 });

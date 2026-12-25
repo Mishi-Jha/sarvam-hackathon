@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { levelOf, type Level } from "@/lib/escalation/level";
-import type { DemoAction, RunView, TaskAction, TaskList, TaskView } from "@/lib/runs/types";
+import type { DemoAction, PaymentAction, PaymentView, RunView, TaskAction, TaskList, TaskView } from "@/lib/runs/types";
+import { api, json } from "./api";
+import { ContactForm } from "./contacts";
 import { DemoBar } from "./demo-bar";
 import { Dock } from "./dock";
 import { CloseIcon } from "./icons";
 import { NavBar, type Tab } from "./nav-bar";
+import { PaymentCard } from "./payment-card";
 import { PlanCard, type PlanDecision } from "./plan-card";
 import { Settings } from "./settings";
 import { Sky } from "./sky";
@@ -16,25 +19,7 @@ import { useRecorder, useVoice } from "./use-voice";
 
 // One of each language, because the user can speak any of them.
 const EXAMPLES = ["Call the bank tomorrow morning", "Friday tak assignment submit karna hai", "परसों शाम को doctor के पास जाना है"];
-const FAILED = "Something went wrong. Please try again.";
 const COMING_UP = 3;
-
-async function api<T>(url: string, init: RequestInit): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(url, init);
-  } catch {
-    throw new Error("Check your internet and try again.");
-  }
-  const data = await response.json().catch(() => null);
-  if (!response.ok || !data) throw new Error(data?.error ?? FAILED);
-  return data;
-}
-const json = (method: string, body: unknown): RequestInit => ({
-  method,
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(body),
-});
 
 /** App times are IST text such as 2026-12-26T09:00. */
 const ignoredLevel = (task: TaskView, now: number): Level =>
@@ -53,6 +38,7 @@ export function DoitApp() {
   const voice = useVoice();
   const [tab, setTab] = useState<Tab>("today");
   const [tasks, setTasks] = useState<TaskView[] | null>(null);
+  const [payments, setPayments] = useState<PaymentView[]>([]);
   const [demo, setDemo] = useState(false);
   const [tasksFailed, setTasksFailed] = useState(false);
   const [run, setRun] = useState<RunView | null>(null);
@@ -65,6 +51,7 @@ export function DoitApp() {
     try {
       const list = await api<TaskList>("/api/tasks", { cache: "no-store" });
       setTasks(list.tasks);
+      setPayments(list.payments);
       setDemo(list.demoMinutes !== null);
       setDemoClock(list.demoMinutes ?? 0);
       setTasksFailed(false);
@@ -162,6 +149,26 @@ export function DoitApp() {
     }
   }
 
+  async function settle(payment: PaymentView, action: PaymentAction) {
+    voice.stop();
+    setError(null);
+    try {
+      // keepalive: opening the UPI app may put this page to sleep before the request is sent.
+      await api(`/api/payments/${payment.id}`, { ...json("PATCH", { action }), keepalive: true });
+      await loadTasks();
+      if (action === "opened") return;
+      const reply = {
+        paid: `Marked as paid to ${payment.name}. Nice work!`,
+        not_paid: "Okay, marked as not paid. Ask me again when you want to retry.",
+        cancelled: "Okay, that payment is cancelled.",
+      }[action];
+      setSaid(null);
+      setRun({ id: payment.id, status: "done", reply });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function changeDemo(action: DemoAction) {
     voice.unlock();
     setError(null);
@@ -181,7 +188,7 @@ export function DoitApp() {
   }
 
   const deciding = run?.status === "needs_approval";
-  const sheet = said !== null || busy !== null || error !== null;
+  const sheet = said !== null || run !== null || busy !== null || error !== null;
   const groups = groupTasks(tasks ?? [], now);
   const waiting = (list: TaskView[]) => list.filter((t) => !due.includes(t));
   const upcoming = waiting(groups.upcoming);
@@ -197,6 +204,10 @@ export function DoitApp() {
       onAction={onAction}
     />
   ));
+  const paymentCard = (p: PaymentView) => <PaymentCard key={p.id} payment={p} onAction={(action) => void settle(p, action)} />;
+  // Just approved, so it is shown in the open conversation and not twice.
+  const fresh = run?.status === "done" && !busy ? payments.filter((p) => p.runId === run.id) : [];
+  const unsettled = payments.filter((p) => !fresh.includes(p)).map(paymentCard);
   const retry = tasksFailed && (
     <button onClick={() => void loadTasks()} className="min-h-12 self-start font-bold underline underline-offset-4">
       Load again
@@ -233,6 +244,7 @@ export function DoitApp() {
             <main className="relative -mt-7 flex flex-col gap-6 rounded-t-[1.75rem] bg-white px-6 pb-8 pt-6">
               {retry}
               {reminders}
+              {unsettled}
               <TaskGroup name="To do today" tasks={waiting(groups.today)} now={now} onAction={onAction} />
               <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} now={now} onAction={onAction} />
               {upcoming.length + groups.undated.length > Math.min(upcoming.length, COMING_UP) && (
@@ -249,6 +261,7 @@ export function DoitApp() {
             <h1 className="font-display text-4xl font-bold">All tasks</h1>
             {retry}
             {reminders}
+            {unsettled}
             <TaskGroup name="Today" tasks={waiting(groups.today)} now={now} onAction={onAction} />
             <TaskGroup name="Coming up" tasks={upcoming} now={now} onAction={onAction} />
             <TaskGroup name="No date" tasks={waiting(groups.undated)} now={now} onAction={onAction} />
@@ -271,7 +284,8 @@ export function DoitApp() {
           </div>
           {busy && <p className="thinking pb-3 font-display text-2xl font-bold">{busy === "listening" ? "Writing that down…" : "Thinking…"}</p>}
           {error && <p role="alert" className="pb-3 text-lg font-semibold text-danger">{error}</p>}
-          {!busy && run?.status === "done" && <p className="whitespace-pre-line pb-3 text-xl font-semibold [overflow-wrap:anywhere]">{run.reply}</p>}
+          {!busy && run?.status === "done" && !fresh.some((p) => p.status === "opened") && <p className="whitespace-pre-line pb-3 text-xl font-semibold [overflow-wrap:anywhere]">{run.reply}</p>}
+          {fresh.length > 0 && <div className="flex flex-col gap-3 pb-3">{fresh.map(paymentCard)}</div>}
           {!busy && run?.status === "needs_answer" && (
             <div className="pb-3">
               <p className="whitespace-pre-line font-display text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{run.question.text}</p>
@@ -282,6 +296,11 @@ export function DoitApp() {
                   </button>
                 ))}
               </div>
+              {run.question.addContact && (
+                <div className="mt-3">
+                  <ContactForm key={run.id} name={run.question.addContact} onSaved={(c) => void say(`I saved ${c.name}. Please go ahead.`)} />
+                </div>
+              )}
             </div>
           )}
           {deciding && (

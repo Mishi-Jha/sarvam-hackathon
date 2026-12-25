@@ -49,13 +49,13 @@ function check(call: ToolCall, now: Date): Checked {
 }
 
 export type Turn = { role: "user" | "assistant"; content: string };
-type Input = { turns: Turn[]; now: Date; chat: Chat; tasks?: string[] };
+type Input = { turns: Turn[]; now: Date; chat: Chat; tasks?: string[]; contacts?: string[] };
 
 /** Conversation -> validated tool calls. Nothing is executed here. */
-export async function understand({ turns, now, chat, tasks }: Input): Promise<Understanding> {
+export async function understand({ turns, now, chat, tasks, contacts }: Input): Promise<Understanding> {
   const tools = toolDefinitions();
   const messages: ChatMessage[] = [
-    { role: "system", content: systemPrompt(now, tasks) },
+    { role: "system", content: systemPrompt(now, tasks, contacts) },
     ...turns,
   ];
 
