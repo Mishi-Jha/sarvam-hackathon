@@ -5,7 +5,7 @@ acts once you approve it, and follows up when you ignore it.
 
 Built for the Sarvam Year-End Hackathon (track: Stop Procrastinating).
 
-- **Demo:** link coming once deployed
+- **Demo:** https://kaamai-app.vercel.app
 - **Video:** coming soon
 
 | Say it, check the plan | Ignore it, and the app goes grey | Get a smaller step | Pay with your approval |
