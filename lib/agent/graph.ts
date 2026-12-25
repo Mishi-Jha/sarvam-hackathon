@@ -1,6 +1,7 @@
 import "server-only";
 import { Annotation, END, interrupt, START, StateGraph } from "@langchain/langgraph";
 import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
+import { sessionNow } from "@/lib/clock";
 import { formatDue } from "@/lib/dates/format";
 import { reminderFor } from "@/lib/dates/reminder";
 import { db } from "@/lib/db";
@@ -38,7 +39,7 @@ async function understandNode(state: S): Promise<Partial<S>> {
   });
   const result = await understand({
     turns: state.turns,
-    now: new Date(),
+    now: await sessionNow(state.sessionId),
     tasks: tasks.map((t) => t.title),
     chat: async (messages, tools) => {
       // Counted before the call so failed attempts also use up the daily limit.
@@ -83,13 +84,14 @@ async function actNode(state: S): Promise<Partial<S>> {
   const done: string[] = [];
   const failed: string[] = [];
   let created = 0;
+  const now = await sessionNow(state.sessionId);
 
   for (const item of state.plan) {
     if (!item.available) {
       failed.push(`"${item.title}": ${item.note}`);
       continue;
     }
-    const remindAt = reminderFor(item.due, item.deadline, new Date());
+    const remindAt = reminderFor(item.due, item.deadline, now);
     const call = { args: item.args, due: item.due, taskId: item.taskId, remindAt };
     const log = { runId: state.runId, tool: item.tool, args: JSON.parse(JSON.stringify(call)) };
     try {
@@ -97,7 +99,7 @@ async function actNode(state: S): Promise<Partial<S>> {
       await db().toolResult.create({ data: { ...log, ok: true, result: JSON.parse(JSON.stringify(result)) } });
       if (item.tool === "create_task") created++;
       else if (item.tool === "list_tasks") done.push(describeList(result as { title: string }[]));
-      else if (item.tool === "set_reminder") done.push(`Reminder for "${item.title}" set: ${formatDue(remindAt!)}.`);
+      else if (item.tool === "set_reminder") done.push(`Reminder for "${item.title}" set: ${formatDue(remindAt!, now.getTime())}.`);
       else done.push(item.args.status === "done" ? `"${item.title}" is done. Nice work!` : `"${item.title}" is updated.`);
     } catch (error) {
       await db().toolResult.create({ data: { ...log, ok: false, error: (error as Error).message } });

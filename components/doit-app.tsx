@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { istNow } from "@/lib/dates/format";
-import type { RunView, TaskAction, TaskView } from "@/lib/runs/types";
+import type { DemoAction, RunView, TaskAction, TaskList, TaskView } from "@/lib/runs/types";
+import { DemoBar } from "./demo-bar";
 import { Dock } from "./dock";
 import { CloseIcon } from "./icons";
 import { NavBar, type Tab } from "./nav-bar";
@@ -10,7 +11,7 @@ import { PlanCard, type PlanDecision } from "./plan-card";
 import { Settings } from "./settings";
 import { Sky } from "./sky";
 import { groupTasks, ReminderCard, TaskGroup } from "./tasks";
-import { useNow } from "./use-now";
+import { setDemoClock, useNow } from "./use-now";
 import { useRecorder, useVoice } from "./use-voice";
 
 // One of each language, because the user can speak any of them.
@@ -48,6 +49,7 @@ export function DoitApp() {
   const voice = useVoice();
   const [tab, setTab] = useState<Tab>("today");
   const [tasks, setTasks] = useState<TaskView[] | null>(null);
+  const [demo, setDemo] = useState(false);
   const [tasksFailed, setTasksFailed] = useState(false);
   const [run, setRun] = useState<RunView | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -57,7 +59,10 @@ export function DoitApp() {
 
   const loadTasks = useCallback(async () => {
     try {
-      setTasks(await api<TaskView[]>("/api/tasks", { cache: "no-store" }));
+      const list = await api<TaskList>("/api/tasks", { cache: "no-store" });
+      setTasks(list.tasks);
+      setDemo(list.demoMinutes !== null);
+      setDemoClock(list.demoMinutes ?? 0);
       setTasksFailed(false);
     } catch {
       setTasksFailed(true);
@@ -147,6 +152,17 @@ export function DoitApp() {
     }
   }
 
+  async function changeDemo(action: DemoAction) {
+    voice.unlock();
+    setError(null);
+    try {
+      await api("/api/demo", json("PATCH", { action }));
+      await loadTasks();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   function close() {
     voice.stop();
     setRun(null);
@@ -183,6 +199,7 @@ export function DoitApp() {
 
   return (
     <div className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-white">
+      {demo && <DemoBar now={now} onChange={(a) => void changeDemo(a)} />}
       <div key={tab} className="flex-1 overflow-y-auto overscroll-contain">
         {tab === "today" && (
           <>
@@ -195,8 +212,8 @@ export function DoitApp() {
             <main className="relative -mt-7 flex flex-col gap-6 rounded-t-[1.75rem] bg-white px-6 pb-8 pt-6">
               {retry}
               {reminders}
-              <TaskGroup name="To do today" tasks={waiting(groups.today)} onAction={onAction} />
-              <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} onAction={onAction} />
+              <TaskGroup name="To do today" tasks={waiting(groups.today)} now={now} onAction={onAction} />
+              <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} now={now} onAction={onAction} />
               {upcoming.length + groups.undated.length > Math.min(upcoming.length, COMING_UP) && (
                 <button onClick={() => setTab("tasks")} className="min-h-12 self-start font-bold underline underline-offset-4">
                   See all tasks
@@ -211,14 +228,14 @@ export function DoitApp() {
             <h1 className="font-display text-4xl font-bold">All tasks</h1>
             {retry}
             {reminders}
-            <TaskGroup name="Today" tasks={waiting(groups.today)} onAction={onAction} />
-            <TaskGroup name="Coming up" tasks={upcoming} onAction={onAction} />
-            <TaskGroup name="No date" tasks={waiting(groups.undated)} onAction={onAction} />
-            <TaskGroup name="Done in the last day" tasks={groups.done} onAction={onAction} />
+            <TaskGroup name="Today" tasks={waiting(groups.today)} now={now} onAction={onAction} />
+            <TaskGroup name="Coming up" tasks={upcoming} now={now} onAction={onAction} />
+            <TaskGroup name="No date" tasks={waiting(groups.undated)} now={now} onAction={onAction} />
+            <TaskGroup name="Done in the last day" tasks={groups.done} now={now} onAction={onAction} />
             {empty}
           </main>
         )}
-        {tab === "settings" && <main><Settings voice={voice} /></main>}
+        {tab === "settings" && <main><Settings voice={voice} demo={demo} onDemo={() => void changeDemo(demo ? "off" : "on")} /></main>}
       </div>
 
       {sheet && (

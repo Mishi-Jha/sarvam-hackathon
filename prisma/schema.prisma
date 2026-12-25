@@ -9,11 +9,13 @@ datasource db {
 
 /// An anonymous browser session. There are no accounts.
 model Session {
-  id        String     @id @default(uuid()) @db.Uuid
-  createdAt DateTime   @default(now())
-  tasks     Task[]
-  runs      AgentRun[]
-  voice     VoiceCall[]
+  id          String      @id @default(uuid()) @db.Uuid
+  createdAt   DateTime    @default(now())
+  /// Demo mode: how far this session's clock is ahead. Null when demo mode is off.
+  demoMinutes Int?
+  tasks       Task[]
+  runs        AgentRun[]
+  voice       VoiceCall[]
 }
 
 enum TaskStatus {

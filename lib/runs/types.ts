@@ -17,4 +17,8 @@ export type RunView =
 
 export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null; remindAt: string | null };
 
+/** demoMinutes is how far the demo clock is ahead, or null when demo mode is off. */
+export type TaskList = { tasks: TaskView[]; demoMinutes: number | null };
+
 export type TaskAction = "done" | "undo" | "snooze";
+export type DemoAction = "on" | "off" | "skip" | "next";

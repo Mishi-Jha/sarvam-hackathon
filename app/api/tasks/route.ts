@@ -1,14 +1,15 @@
 import { db } from "@/lib/db";
 import { dueFromDb } from "@/lib/dates/due";
-import type { TaskView } from "@/lib/runs/types";
+import type { TaskList, TaskView } from "@/lib/runs/types";
 import { currentSession } from "@/lib/session";
 
 const DAY_MS = 24 * 60 * 60_000;
 
-/** Pending tasks, plus anything finished in the last day. */
+/** Pending tasks, plus anything finished in the last day, and the demo clock. */
 export async function GET() {
   const sessionId = await currentSession();
-  if (!sessionId) return Response.json([]);
+  if (!sessionId) return Response.json({ tasks: [], demoMinutes: null } satisfies TaskList);
+  const session = await db().session.findUniqueOrThrow({ where: { id: sessionId }, select: { demoMinutes: true } });
   const tasks = await db().task.findMany({
     where: {
       sessionId,
@@ -16,13 +17,14 @@ export async function GET() {
     },
     orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
   });
-  return Response.json(
-    tasks.map((t): TaskView => ({
+  return Response.json({
+    demoMinutes: session.demoMinutes,
+    tasks: tasks.map((t): TaskView => ({
       id: t.id,
       title: t.title,
       status: t.status === "done" ? "done" : "pending",
       due: t.dueAt ? dueFromDb(t.dueAt, t.dueHasTime) : null,
       remindAt: t.remindAt ? dueFromDb(t.remindAt, true) : null,
     })),
-  );
+  } satisfies TaskList);
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { RunError } from "@/lib/runs/errors";
 import { respond } from "@/lib/runs/http";
@@ -13,7 +14,7 @@ export function GET(request: Request, { params }: { params: Promise<{ id: string
     const task =
       id.success && sessionId
         ? await db().task.findFirst({
-            where: { id: id.data, sessionId, status: "pending", remindAt: { lte: new Date() } },
+            where: { id: id.data, sessionId, status: "pending", remindAt: { lte: await sessionNow(sessionId) } },
           })
         : null;
     if (!task) throw new RunError(404, "No reminder is due.");

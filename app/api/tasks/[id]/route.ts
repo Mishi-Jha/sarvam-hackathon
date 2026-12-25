@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { RunError } from "@/lib/runs/errors";
 import { handle } from "@/lib/runs/http";
@@ -17,7 +18,7 @@ export function PATCH(request: Request, { params }: { params: Promise<{ id: stri
       where: { id: id.data, sessionId, status: action === "undo" ? "done" : "pending" },
       data:
         action === "snooze"
-          ? { remindAt: new Date(Date.now() + SNOOZE_MS) }
+          ? { remindAt: new Date((await sessionNow(sessionId)).getTime() + SNOOZE_MS) }
           : { status: action === "done" ? "done" : "pending" },
     });
     if (!count) throw new RunError(404, "That task was not found.");

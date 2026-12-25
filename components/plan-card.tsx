@@ -18,19 +18,19 @@ function summary(item: PlanItemView, due: string | null, now: number): string {
   if (item.tool === "list_tasks") return "Show your list";
   if (!item.available) return "";
   const remindAt = reminderFor(due, item.deadline, new Date(now));
-  if (item.tool === "set_reminder") return remindAt ? `Reminder ${formatDue(remindAt)}` : "";
+  if (item.tool === "set_reminder") return remindAt ? `Reminder ${formatDue(remindAt, now)}` : "";
   if (item.tool === "create_task") {
     if (!due) return "No date, so no reminder";
-    if (!remindAt || remindAt === due) return formatDue(due);
+    if (!remindAt || remindAt === due) return formatDue(due, now);
     const sameDay = remindAt.startsWith(due);
-    return `${formatDue(due)}, reminder ${sameDay ? formatTime(remindAt) : formatDue(remindAt)}`;
+    return `${formatDue(due, now)}, reminder ${sameDay ? formatTime(remindAt) : formatDue(remindAt, now)}`;
   }
   return [
     item.status === "done" && "Mark as done",
     item.status === "cancelled" && "Cancel this task",
     item.status === "pending" && "Move back to your list",
     item.newTitle && `Rename to: ${item.newTitle}`,
-    due && `Move to ${formatDue(due)}`,
+    due && `Move to ${formatDue(due, now)}`,
   ].filter(Boolean).join(", ");
 }
 

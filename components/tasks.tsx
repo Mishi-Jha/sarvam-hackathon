@@ -21,9 +21,9 @@ export function ReminderCard({ task, onAction }: { task: TaskView; onAction: OnA
   );
 }
 
-function Row({ task, onAction }: { task: TaskView; onAction: OnAction }) {
+function Row({ task, now, onAction }: { task: TaskView; now: number; onAction: OnAction }) {
   const done = task.status === "done";
-  const late = !done && task.due !== null && isLate(task.due);
+  const late = !done && task.due !== null && isLate(task.due, now);
   return (
     <li className="flex items-start gap-1">
       <button
@@ -40,7 +40,7 @@ function Row({ task, onAction }: { task: TaskView; onAction: OnAction }) {
         <p className={`text-lg leading-snug [overflow-wrap:anywhere] ${done ? "text-muted line-through" : "font-semibold"}`}>{task.title}</p>
         {!done && task.due && (
           <p className={late ? "font-semibold text-danger" : "text-muted"}>
-            {late ? "Late: " : ""}{formatDue(task.due)}
+            {late ? "Late: " : ""}{formatDue(task.due, now)}
           </p>
         )}
       </div>
@@ -48,12 +48,12 @@ function Row({ task, onAction }: { task: TaskView; onAction: OnAction }) {
   );
 }
 
-export function TaskGroup({ name, tasks, onAction }: { name: string; tasks: TaskView[]; onAction: OnAction }) {
+export function TaskGroup({ name, tasks, now, onAction }: { name: string; tasks: TaskView[]; now: number; onAction: OnAction }) {
   if (!tasks.length) return null;
   return (
     <section>
       <h2 className="font-display text-xl font-bold">{name}</h2>
-      <ul>{tasks.map((t) => <Row key={t.id} task={t} onAction={onAction} />)}</ul>
+      <ul>{tasks.map((t) => <Row key={t.id} task={t} now={now} onAction={onAction} />)}</ul>
     </section>
   );
 }
