@@ -24,7 +24,7 @@ designed to notice, ask what is blocking you, and change the task to fit the ans
 | Sarvam 105B (`sarvam-105b`) | Splits messages into tasks and picks tools | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Working |
 | Saaras (`saaras:v4`, `codemix`) | Turns recordings into text, keeping English words in English | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 | Bulbul (`bulbul:v4-flash`) | Speaks replies and reminders | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
-| Transliteration | Changes Romanised Hindi to Devanagari so Bulbul says it properly | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
+| Mayura (`mayura:v1`, `code-mixed`) | Turns the English reply into everyday Hindi when the user picks the Hindi voice | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 
 ## How understanding works
 
@@ -49,6 +49,8 @@ message -> understand -> clarify (pause: ask the user) -> back to understand
   cannot save tasks twice. Every run and tool result is logged in Postgres.
 - [lib/dates/reminder.ts](lib/dates/reminder.ts) picks the reminder time: the time you said, else 9:00, or 18:00
   for a deadline ("Friday tak").
+- The app's text is in English. You can speak Hindi, Hinglish or English, and choose in Settings whether replies
+  are spoken in English or Hindi. Task titles stay in your own words.
 - Recordings are sent to Sarvam and not stored. The speech routes only read out saved replies, so nobody can
   use them as a free voice API.
 - There are no accounts. Each browser gets a random session id in an httpOnly cookie, and daily limits on model
