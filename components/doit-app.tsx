@@ -1,41 +1,58 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import type { RunView, TaskView } from "@/lib/runs/types";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { istNow } from "@/lib/dates/format";
+import type { RunView, TaskAction, TaskView } from "@/lib/runs/types";
+import { Dock } from "./dock";
+import { CloseIcon, MuteIcon, SoundIcon } from "./icons";
 import { PlanCard, type PlanDecision } from "./plan-card";
-import { TaskList } from "./task-list";
+import { Sky } from "./sky";
+import { ReminderCard, TaskGroups } from "./tasks";
+import { useNow } from "./use-now";
+import { useRecorder, useVoice } from "./use-voice";
 
-async function post(url: string, body: unknown): Promise<RunView> {
+const EXAMPLES = ["Kal subah mummy ko call karna hai", "Friday tak assignment submit karna hai", "Aaj kya karna hai?"];
+const FAILED = "Kuch gadbad ho gayi. Phir se try karo.";
+
+async function api<T>(url: string, init: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    response = await fetch(url, init);
   } catch {
     throw new Error("Internet check karo aur phir try karo.");
   }
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data) throw new Error(data?.error ?? "Kuch gadbad ho gayi. Phir se try karo.");
+  if (!response.ok || !data) throw new Error(data?.error ?? FAILED);
   return data;
+}
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+function headline(tasks: TaskView[] | null, failed: boolean) {
+  if (failed && !tasks) return "List load nahi hui";
+  if (!tasks) return "Ek second…";
+  const pending = tasks.filter((t) => t.status === "pending").length;
+  if (pending) return `${pending} kaam baaki ${pending === 1 ? "hai" : "hain"}`;
+  return tasks.length ? "Sab ho gaya!" : "Kya taal rahe ho?";
 }
 
 export function DoitApp() {
+  const now = useNow();
+  const voice = useVoice();
   const [tasks, setTasks] = useState<TaskView[] | null>(null);
   const [tasksFailed, setTasksFailed] = useState(false);
   const [run, setRun] = useState<RunView | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"listening" | "thinking" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const conversation = useRef<HTMLElement>(null);
 
   const loadTasks = useCallback(async () => {
     try {
-      const response = await fetch("/api/tasks", { cache: "no-store" });
-      if (!response.ok) throw new Error();
-      setTasks(await response.json());
+      setTasks(await api<TaskView[]>("/api/tasks", { cache: "no-store" }));
       setTasksFailed(false);
     } catch {
       setTasksFailed(true);
@@ -47,16 +64,28 @@ export function DoitApp() {
     void loadTasks();
   }, [loadTasks]);
 
-  useEffect(() => {
-    if (said) conversation.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [said, run, busy, error]);
+  const recorder = useRecorder();
 
-  async function send(url: string, body: unknown): Promise<boolean> {
-    setBusy(true);
+  const current = istNow(now);
+  const due = now ? (tasks ?? []).filter((t) => t.status === "pending" && t.remindAt && t.remindAt <= current) : [];
+
+  // Each reminder is spoken once, and never over the user's own recording or a conversation.
+  const spoken = useRef(new Set<string>());
+  const quiet = !recorder.recording && !busy && !run;
+  useEffect(() => {
+    const next = quiet ? due.find((t) => !spoken.current.has(`${t.id} ${t.remindAt}`)) : undefined;
+    if (!next) return;
+    due.forEach((t) => spoken.current.add(`${t.id} ${t.remindAt}`));
+    voice.play(`/api/tasks/${next.id}/speech`);
+  });
+
+  async function send(url: string, body: unknown, aloud: boolean): Promise<boolean> {
+    setBusy("thinking");
     setError(null);
     try {
-      const next = await post(url, body);
+      const next = await api<RunView>(url, json("POST", body));
       setRun(next);
+      if (aloud) voice.play(`/api/runs/${next.id}/speech`);
       if (next.status === "done") await loadTasks();
       return true;
     } catch (e) {
@@ -64,96 +93,148 @@ export function DoitApp() {
       setRun(null);
       return false;
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
-  async function say(message: string) {
+  /** aloud: answer in voice when the user spoke. */
+  async function say(message: string, aloud = false) {
     const input = message.trim();
     if (!input || busy) return;
+    voice.stop();
     setSaid(input);
     setText("");
     const ok = await (run?.status === "needs_answer"
-      ? send(`/api/runs/${run.id}/resume`, { type: "answer", text: input })
-      : send("/api/runs", { input }));
+      ? send(`/api/runs/${run.id}/resume`, { type: "answer", text: input }, aloud)
+      : send("/api/runs", { input }, aloud));
     if (!ok) setText(input);
   }
 
-  function decide(decision: PlanDecision) {
-    if (run && !busy) void send(`/api/runs/${run.id}/resume`, { type: "approval", ...decision });
+  async function hear(audio: Blob) {
+    setBusy("listening");
+    setError(null);
+    const form = new FormData();
+    form.append("audio", audio);
+    try {
+      const heard = await api<{ text: string }>("/api/transcribe", { method: "POST", body: form });
+      setBusy(null);
+      await say(heard.text, true);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(null);
+    }
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    void say(text);
+  function record() {
+    voice.unlock();
+    voice.stop();
+    setError(null);
+    void recorder.start((audio) => void hear(audio), setError);
+  }
+
+  async function act(id: string, action: TaskAction) {
+    voice.stop();
+    try {
+      await api(`/api/tasks/${id}`, json("PATCH", { action }));
+      await loadTasks();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  function close() {
+    voice.stop();
+    setRun(null);
+    setSaid(null);
+    setError(null);
   }
 
   const deciding = run?.status === "needs_approval";
+  const sheet = said !== null || busy !== null || error !== null;
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-md flex-col bg-paper">
-      <header className="bg-marigold px-5 pb-5 pt-6">
-        <h1 className="text-3xl font-extrabold leading-none tracking-tight">DOIT</h1>
-        <p className="mt-1 text-base">Bolo kya karna hai.</p>
-      </header>
-
-      <main className="flex-1 overflow-y-auto px-5 py-5">
-        <TaskList tasks={tasks} failed={tasksFailed} onRetry={() => void loadTasks()} />
-
-        {said && (
-          <section ref={conversation} aria-live="polite" className="mt-8 flex flex-col gap-3">
-            <p className="max-w-[85%] self-end rounded-2xl rounded-br-sm bg-aubergine px-4 py-2 text-white [overflow-wrap:anywhere]">
-              {said}
-            </p>
-            {busy && <p className="text-muted">Soch raha hoon…</p>}
-            {error && (
-              <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-danger">
-                {error}
-              </p>
-            )}
-            {!busy && run?.status === "done" && (
-              <p className="whitespace-pre-line [overflow-wrap:anywhere]">{run.reply}</p>
-            )}
-            {!busy && run?.status === "needs_answer" && (
-              <div className="flex flex-col gap-3">
-                <p className="whitespace-pre-line [overflow-wrap:anywhere]">{run.question.text}</p>
-                <div className="flex flex-wrap gap-2">
-                  {run.question.options.map((option) => (
-                    <button
-                      key={option}
-                      onClick={() => void say(option)}
-                      className="min-h-11 rounded-full border-2 border-aubergine px-4 text-left font-semibold"
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {deciding && <PlanCard key={run.id} plan={run.plan} busy={busy} onDecide={decide} />}
-          </section>
-        )}
-      </main>
-
-      <form onSubmit={submit} className="flex gap-2 border-t border-line bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={500}
-          disabled={deciding}
-          aria-label="Kya karna hai?"
-          placeholder={
-            deciding ? "Pehle plan dekh lo" : run?.status === "needs_answer" ? "Jawab likho" : "Kal bijli ka bill bharna hai"
+    <div className="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-white">
+      <div className="flex-1 overflow-y-auto overscroll-contain">
+        <Sky
+          now={now}
+          title={headline(tasks, tasksFailed)}
+          action={
+            <button onClick={voice.toggle} aria-pressed={voice.enabled} aria-label="Awaaz mein jawab" className="-mr-3 grid size-12 place-items-center">
+              {voice.enabled ? <SoundIcon /> : <MuteIcon />}
+            </button>
           }
-          className="min-h-12 min-w-0 flex-1 rounded-xl border border-line bg-paper px-4 disabled:opacity-60"
         />
-        <button
-          disabled={busy || deciding || !text.trim()}
-          className="min-h-12 rounded-xl bg-aubergine px-5 font-bold text-white disabled:opacity-40"
-        >
-          Bhejo
-        </button>
-      </form>
+        <main className="relative -mt-7 flex flex-col gap-6 rounded-t-[1.75rem] bg-white px-6 pb-8 pt-6">
+          {tasksFailed && (
+            <button onClick={() => void loadTasks()} className="min-h-12 self-start font-bold underline underline-offset-4">
+              Phir se load karo
+            </button>
+          )}
+          {due.map((t) => <ReminderCard key={t.id} task={t} onAction={(id, a) => void act(id, a)} />)}
+          {tasks && tasks.length > 0 && (
+            <TaskGroups tasks={tasks.filter((t) => !due.includes(t))} onAction={(id, a) => void act(id, a)} />
+          )}
+          {tasks?.length === 0 && (
+            <section>
+              <p className="text-lg">Mic dabao aur bol do. Hindi, Hinglish, English, sab chalega. Jaise:</p>
+              <ul className="mt-3 flex flex-col items-start gap-2">
+                {EXAMPLES.map((example) => (
+                  <li key={example}>
+                    <button onClick={() => void say(example)} disabled={busy !== null || deciding} className="min-h-12 rounded-2xl rounded-bl-md bg-mist px-4 py-2 text-left text-lg">
+                      {example}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </main>
+      </div>
+
+      {sheet && (
+        <section aria-live="polite" className="sheet relative max-h-[72dvh] shrink-0 overflow-y-auto rounded-t-[1.75rem] bg-white px-6 pb-3 pt-5">
+          <div className="flex items-start justify-between gap-3">
+            <p className="min-w-0 py-1 text-muted [overflow-wrap:anywhere]">{said ? `“${said}”` : ""}</p>
+            {!busy && !deciding && (
+              <button onClick={close} aria-label="Band karo" className="-mr-3 -mt-2 grid size-12 shrink-0 place-items-center">
+                <CloseIcon />
+              </button>
+            )}
+          </div>
+          {busy && <p className="thinking pb-3 font-display text-2xl font-bold">{busy === "listening" ? "Sun liya, likh rahi hoon" : "Soch rahi hoon"}</p>}
+          {error && <p role="alert" className="pb-3 text-lg font-semibold text-danger">{error}</p>}
+          {!busy && run?.status === "done" && <p className="whitespace-pre-line pb-3 text-xl font-semibold [overflow-wrap:anywhere]">{run.reply}</p>}
+          {!busy && run?.status === "needs_answer" && (
+            <div className="pb-3">
+              <p className="whitespace-pre-line font-display text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{run.question.text}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {run.question.options.map((option) => (
+                  <button key={option} onClick={() => void say(option)} className="min-h-12 rounded-full border-2 border-ink px-5 text-left font-bold">
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {deciding && (
+            <PlanCard key={run.id} plan={run.plan} now={now} busy={busy !== null} onDecide={(decision: PlanDecision) => void send(`/api/runs/${run.id}/resume`, { type: "approval", ...decision }, false)} />
+          )}
+        </section>
+      )}
+
+      {!deciding && (
+        <Dock
+          text={text}
+          placeholder={run?.status === "needs_answer" ? "Jawab do" : "Bolo ya likho"}
+          busy={busy !== null}
+          analyser={recorder.analyser}
+          onText={setText}
+          onSubmit={() => void say(text)}
+          onRecord={record}
+          onSendRecording={recorder.send}
+          onCancelRecording={recorder.cancel}
+        />
+      )}
     </div>
   );
 }

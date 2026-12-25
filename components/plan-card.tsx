@@ -1,27 +1,41 @@
 "use client";
 
 import { useState } from "react";
-import { formatDue } from "@/lib/dates/format";
+import { formatDue, formatTime } from "@/lib/dates/format";
+import { reminderFor } from "@/lib/dates/reminder";
 import type { PlanItemView } from "@/lib/runs/types";
+import { CheckIcon } from "./icons";
 
 type Edit = { index: number; include: boolean; title?: string; due?: string | null };
 export type PlanDecision = { approved: false } | { approved: true; edits: Edit[] };
-type Props = { plan: PlanItemView[]; busy: boolean; onDecide: (decision: PlanDecision) => void };
+type Props = { plan: PlanItemView[]; now: number; busy: boolean; onDecide: (decision: PlanDecision) => void };
 type Draft = { include: boolean; title: string; date: string; time: string };
 
-function summary(item: PlanItemView): string {
-  if (item.tool === "list_tasks") return "List dikhana";
-  const parts = [
-    item.status === "done" && "Ho gaya mark karna",
-    item.status === "cancelled" && "Cancel karna",
-    item.status === "pending" && "Wapas list mein lana",
+const dueOf = (d: Draft) => (d.date ? (d.time ? `${d.date}T${d.time}` : d.date) : null);
+
+/** One line saying what will happen, including when the reminder comes. */
+function summary(item: PlanItemView, due: string | null, now: number): string {
+  if (item.tool === "list_tasks") return "List dikhani hai";
+  if (!item.available) return "";
+  const remindAt = reminderFor(due, item.deadline, new Date(now));
+  if (item.tool === "set_reminder") return remindAt ? `Reminder ${formatDue(remindAt)}` : "";
+  if (item.tool === "create_task") {
+    if (!due) return "Koi date nahi, reminder bhi nahi";
+    if (!remindAt || remindAt === due) return formatDue(due);
+    const sameDay = remindAt.startsWith(due);
+    return `${formatDue(due)}, reminder ${sameDay ? formatTime(remindAt) : formatDue(remindAt)}`;
+  }
+  return [
+    item.status === "done" && "Ho gaya",
+    item.status === "cancelled" && "Cancel",
+    item.status === "pending" && "Wapas list mein",
     item.newTitle && `Naya naam: ${item.newTitle}`,
-    item.due && `Nayi date: ${formatDue(item.due)}`,
-  ];
-  return parts.filter(Boolean).join(" · ");
+    due && `Nayi date ${formatDue(due)}`,
+  ].filter(Boolean).join(", ");
 }
 
-export function PlanCard({ plan, busy, onDecide }: Props) {
+export function PlanCard({ plan, now, busy, onDecide }: Props) {
+  const [editing, setEditing] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>(() =>
     plan.map((item) => ({
       include: item.available,
@@ -42,85 +56,63 @@ export function PlanCard({ plan, busy, onDecide }: Props) {
       edits: drafts.map((d, index) => ({
         index,
         include: d.include,
-        ...(plan[index].tool === "create_task" && d.include
-          ? { title: d.title.trim(), due: d.date ? (d.time ? `${d.date}T${d.time}` : d.date) : null }
-          : {}),
+        ...(plan[index].tool === "create_task" && d.include ? { title: d.title.trim(), due: dueOf(d) } : {}),
       })),
     });
   }
 
   return (
-    <div className="rounded-2xl border-2 border-aubergine bg-white p-4">
-      <h2 className="text-lg font-bold">Yeh plan theek hai?</h2>
-      <ul className="mt-2 divide-y divide-line">
+    <div>
+      <h2 className="font-display text-2xl font-bold">Yeh plan theek hai?</h2>
+      <ul className="mt-2">
         {plan.map((item, i) => {
           const draft = drafts[i];
-          const editable = item.tool === "create_task";
+          const canEdit = item.tool === "create_task" && draft.include;
           return (
-            <li key={i} className="flex gap-3 py-3">
-              <input
-                type="checkbox"
-                checked={draft.include}
+            <li key={i} className="flex items-start gap-1 border-b border-line py-1.5 last:border-0">
+              <button
+                role="checkbox"
+                aria-checked={draft.include}
+                aria-label={`${draft.title}: plan mein rakho`}
                 disabled={!item.available || busy}
-                onChange={(e) => change(i, { include: e.target.checked })}
-                aria-label={`${draft.title} ko plan mein rakho`}
-                className="mt-2.5 size-6 shrink-0 accent-aubergine"
-              />
-              <div className={`min-w-0 flex-1 ${draft.include ? "" : "opacity-50"}`}>
-                {editable ? (
-                  <>
-                    <input
-                      value={draft.title}
-                      maxLength={200}
-                      disabled={!draft.include || busy}
-                      onChange={(e) => change(i, { title: e.target.value })}
-                      aria-label="Kaam ka naam"
-                      className="min-h-11 w-full rounded-lg border border-line px-3 font-semibold"
-                    />
-                    <div className="mt-2 flex gap-2">
-                      <input
-                        type="date"
-                        value={draft.date}
-                        disabled={!draft.include || busy}
-                        onChange={(e) => change(i, { date: e.target.value })}
-                        aria-label="Date"
-                        className="min-h-11 min-w-0 flex-[3] rounded-lg border border-line px-2"
-                      />
-                      <input
-                        type="time"
-                        value={draft.time}
-                        disabled={!draft.include || !draft.date || busy}
-                        onChange={(e) => change(i, { time: e.target.value })}
-                        aria-label="Time"
-                        className="min-h-11 min-w-0 flex-[2] rounded-lg border border-line px-2 disabled:opacity-50"
-                      />
+                onClick={() => change(i, { include: !draft.include })}
+                className="-ml-2.5 grid size-12 shrink-0 place-items-center disabled:opacity-40"
+              >
+                <span className={`grid size-7 place-items-center rounded-lg border-2 ${draft.include ? "border-ink bg-ink text-white" : "border-ink/40"}`}>
+                  {draft.include && <CheckIcon className="size-4" />}
+                </span>
+              </button>
+              <div className={`min-w-0 flex-1 py-2 ${draft.include ? "" : "opacity-50"}`}>
+                {editing === i && canEdit ? (
+                  <div className="flex flex-col gap-2">
+                    <input value={draft.title} maxLength={200} onChange={(e) => change(i, { title: e.target.value })} aria-label="Kaam ka naam" className="field w-full font-semibold" />
+                    <div className="flex flex-wrap gap-2">
+                      <input type="date" value={draft.date} onChange={(e) => change(i, { date: e.target.value })} aria-label="Date" className="field grow basis-36" />
+                      <input type="time" value={draft.time} disabled={!draft.date} onChange={(e) => change(i, { time: e.target.value })} aria-label="Time" className="field grow basis-32 disabled:opacity-50" />
                     </div>
-                  </>
-                ) : (
-                  <div className="py-2">
-                    <p className="font-semibold [overflow-wrap:anywhere]">{item.title}</p>
-                    <p className="text-sm text-muted">{summary(item)}</p>
                   </div>
+                ) : (
+                  <>
+                    <p className="text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{draft.title}</p>
+                    <p className="text-sm text-muted">{summary(item, item.tool === "create_task" ? dueOf(draft) : item.due, now)}</p>
+                  </>
                 )}
                 {item.note && <p className="mt-1 text-sm text-danger">{item.note}</p>}
               </div>
+              {canEdit && (
+                <button onClick={() => setEditing(editing === i ? null : i)} disabled={busy} className="min-h-12 shrink-0 px-2 font-semibold underline underline-offset-4">
+                  {editing === i ? "Bas" : "Badlo"}
+                </button>
+              )}
             </li>
           );
         })}
       </ul>
-      <div className="mt-2 flex gap-2">
-        <button
-          onClick={approve}
-          disabled={busy || invalid}
-          className="min-h-12 flex-1 rounded-xl bg-marigold font-bold disabled:opacity-40"
-        >
+      <div className="mt-4 flex gap-2">
+        <button onClick={approve} disabled={busy || invalid} className="min-h-14 flex-1 rounded-full bg-ink text-lg font-bold text-white disabled:opacity-40">
           Haan, karo
         </button>
-        <button
-          onClick={() => onDecide({ approved: false })}
-          disabled={busy}
-          className="min-h-12 rounded-xl px-4 font-semibold underline disabled:opacity-40"
-        >
+        <button onClick={() => onDecide({ approved: false })} disabled={busy} className="min-h-14 rounded-full px-5 font-bold disabled:opacity-40">
           Rehne do
         </button>
       </div>

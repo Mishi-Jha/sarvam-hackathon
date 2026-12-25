@@ -1,14 +1,16 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-marigold: #ffb224;
-  --color-aubergine: #35153f;
-  --color-paper: #fbf9fc;
-  --color-line: #ddd3e1;
-  --color-muted: #6d5a74;
-  --color-danger: #b3261e;
-  --color-danger-soft: #fdecea;
+  --color-ink: #1c1a3a;
+  --color-muted: #62607c;
+  --color-line: #e4e3ee;
+  --color-mist: #f0f0f7;
+  --color-mic: #e8442e;
+  --color-sun: #ffcf4d;
+  --color-leaf: #1f8a5b;
+  --color-danger: #b8261b;
   --font-sans: var(--font-mukta), system-ui, sans-serif;
+  --font-display: var(--font-baloo), var(--font-mukta), sans-serif;
 }
 
 :root {
@@ -16,19 +18,78 @@
 }
 
 body {
-  background: #efe8f1;
-  color: var(--color-aubergine);
+  background: #dfe3f2;
+  color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 1.0625rem;
 }
 
+button {
+  cursor: pointer;
+}
+
 :focus-visible {
-  outline: 3px solid var(--color-aubergine);
+  outline: 3px solid var(--color-ink);
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    scroll-behavior: auto !important;
+.field {
+  min-height: 3rem;
+  border-radius: 0.75rem;
+  background: var(--color-mist);
+  padding-inline: 0.75rem;
+}
+
+/* The sky follows the four parts of the day that people use for their tasks. */
+.sky {
+  background: linear-gradient(var(--sky-top), var(--sky-low));
+  color: var(--sky-ink, var(--color-ink));
+}
+.sky-orb {
+  position: absolute;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: var(--orb);
+  box-shadow: 0 0 0 1rem color-mix(in srgb, var(--orb) 28%, transparent);
+  right: -0.5rem;
+  top: var(--orb-y);
+}
+.sky[data-part="subah"] {
+  --sky-top: #ffb58a; --sky-low: #ffe3b8; --orb: #ff8743; --orb-y: 48%;
+}
+.sky[data-part="dopahar"] {
+  --sky-top: #6fc3f2; --sky-low: #c9ebfb; --orb: #ffcf3d; --orb-y: 34%;
+}
+.sky[data-part="shaam"] {
+  --sky-top: #b78be0; --sky-low: #ffa183; --orb: #ffd873; --orb-y: 52%;
+}
+.sky[data-part="raat"] {
+  --sky-top: #14163f; --sky-low: #3d3f92; --orb: #f4efd3; --orb-y: 36%; --sky-ink: #fff;
+}
+
+.sheet {
+  box-shadow: 0 -0.75rem 2.5rem rgb(28 26 58 / 0.16);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    animation: rise 220ms ease-out;
   }
+  .thinking {
+    animation: breathe 1.4s ease-in-out infinite;
+  }
+  .listening {
+    animation: ring 1.4s ease-out infinite;
+  }
+}
+@keyframes rise {
+  from { transform: translateY(1.5rem); opacity: 0; }
+}
+@keyframes breathe {
+  50% { opacity: 0.45; }
+}
+@keyframes ring {
+  from { box-shadow: 0 0 0 0 rgb(232 68 46 / 0.45); }
+  to { box-shadow: 0 0 0 1rem rgb(232 68 46 / 0); }
 }
