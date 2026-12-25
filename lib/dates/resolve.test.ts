@@ -50,14 +50,16 @@ it("ignores a 'today' the user never said", () => {
 describe("calendar days", () => {
   it.each([
     [{ day: "in_days", days: 7 }, "2027-01-02"],
-    [{ day: "weekday", weekday: "monday" }, "2026-12-28"],
-    [{ day: "weekday", weekday: "saturday" }, "2027-01-02"],
-    [{ day: "weekday", weekday: "friday", next_week: true }, "2027-01-01"],
+    [{ day: "monday" }, "2026-12-28"],
+    [{ day: "saturday" }, "2027-01-02"],
+    [{ day: "friday", next_week: true }, "2027-01-01"],
     [{ day: "month_day", day_of_month: 5 }, "2027-01-05"],
     [{ day: "month_day", day_of_month: 31 }, "2026-12-31"],
     [{ day: "month_day", day_of_month: 30, month: 2 }, "invalid_date"],
     [{ day: "month_end" }, "2026-12-31"],
-    [{ day: "weekday", weekday: "friday", before: true }, "2026-12-31"],
+    [{ day: "month_end", before: true }, "2026-12-31"],
+    [{ day: "tomorrow", hour: 5, part: "shaam", unsure: true }, "unsure"],
+    [{ day: "friday", before: true }, "2026-12-31"],
     [{ day: "today", hour: 5, before: true }, "2026-12-26T17:00"],
     [{ day: "other" }, "vague"],
   ] as const)("%j -> %s", (when, expected) => expect(due(when)).toBe(expected));

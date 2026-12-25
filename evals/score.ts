@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { buildPlan } from "@/lib/agent/plan";
 import type { Understanding } from "@/lib/agent/understand";
 import { registry } from "@/lib/tools/registry";
 
@@ -43,8 +44,10 @@ export function score(test: EvalCase, result: Understanding): Score {
     tool: c.tool,
     due: c.due === null ? null : c.due.ok ? c.due.due : "ask",
   }));
-  const asked = actual.some((c) => c.due === "ask") || (actual.length === 0 && Boolean(result.reply));
-  const text = actual.length ? show(actual) : `reply: ${result.reply ?? "(empty)"}`;
+  // The same check the app makes, so an unknown task or unclear date counts as asking.
+  const tasks = (test.tasks ?? []).map((title, i) => ({ id: String(i), title }));
+  const asked = actual.length ? buildPlan(result.calls, tasks).question !== null : Boolean(result.reply);
+  const text = actual.length ? show(actual) + (asked ? " and asked a question" : "") : `reply: ${result.reply ?? "(empty)"}`;
 
   if ("ask" in test.expect) {
     return { toolsOk: asked && !result.failed, datesOk: 0, datesTotal: 0, actual: text };

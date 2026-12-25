@@ -15,7 +15,7 @@ export async function chatWithTools(
   messages: ChatMessage[],
   tools: ChatTool[],
 ): Promise<AssistantReply> {
-  const response = await sarvam().chat.completionsV2({
+  const ask = () => sarvam().chat.completionsV2({
     model: CHAT_MODEL,
     messages,
     tools,
@@ -25,6 +25,9 @@ export async function chatWithTools(
     // Includes reasoning tokens, so leave room beyond the visible answer.
     max_tokens: 4096,
   });
+  let response = await ask();
+  // Rarely, reasoning runs on until the limit. A second attempt normally answers at once.
+  if (response.choices[0]?.finish_reason === "length") response = await ask();
   const choice = response.choices[0];
   if (!choice) throw new Error("Sarvam returned no choices.");
   if (choice.finish_reason === "length") {

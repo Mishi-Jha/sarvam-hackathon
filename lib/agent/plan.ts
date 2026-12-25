@@ -37,6 +37,8 @@ function askWhen(reason: AskReason, title: string, when: When): Question {
         : { text: `"${title}": kal matlab aane wala ya beeta hua?`, options: ["Aane wala kal", "Beeta hua kal"] };
     case "in_past":
       return { text: `"${title}": yeh time nikal chuka hai. Ab kab karna hai?`, options: ["Aaj", "Aane wala kal", "Bina date ke rakho"] };
+    case "unsure":
+      return { text: `"${title}": "${when.phrase}" pakka maan lun?`, options: ["Haan, pakka", "Bina time ke rakho"] };
     case "invalid_date":
       return { text: `"${title}": yeh date calendar mein nahi hai. Sahi date kya hai?`, options: [] };
     case "vague":

@@ -21,3 +21,6 @@ next-env.d.ts
 *.log
 .vercel
 .claude/
+
+# local voice auditions
+/voice-samples/

@@ -5,7 +5,7 @@ import { score, type EvalCase } from "./score";
 const result = (dues: (string | null)[], reply: string | null = null): Understanding => ({
   calls: dues.map((due) => ({
     tool: "create_task",
-    args: {},
+    args: { title: "x", when: { phrase: "kal", day: "kal" } },
     due:
       due === null ? null
       : due === "ask" ? { ok: false, reason: "kal_parso_direction" }

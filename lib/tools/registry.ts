@@ -70,7 +70,7 @@ const tools: Tool[] = [
   }),
   defineTool({
     name: "list_tasks",
-    description: "Show the user's existing tasks. Use for questions such as 'aaj kya karna hai?'.",
+    description: "Show the user's existing tasks. Use only when they ask to see tasks, such as 'aaj kya karna hai?'. Never use it to look something up before another call.",
     schema: z.strictObject({
       status: z.enum(["pending", "done", "all"]).default("pending"),
       when: whenSchema.optional().describe("Only if they asked about a particular day"),

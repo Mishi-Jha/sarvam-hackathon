@@ -3,7 +3,7 @@ import { WEEKDAYS, type When } from "./when";
 /** Used when the user names a part of the day but no hour. IST, 24h. */
 export const PART_OF_DAY_HOUR = { subah: 9, dopahar: 14, shaam: 18, raat: 21 } as const;
 
-export type AskReason = "kal_parso_direction" | "in_past" | "vague" | "invalid_date";
+export type AskReason = "kal_parso_direction" | "in_past" | "vague" | "unsure" | "invalid_date";
 
 /** due is an IST wall-clock value: YYYY-MM-DD, or YYYY-MM-DDTHH:mm. */
 export type Resolved = { ok: true; due: string } | { ok: false; reason: AskReason };
@@ -55,6 +55,14 @@ function clock(when: When): { minutes: number; nextDay: boolean; guessed: boolea
 }
 
 function targetDay(when: When, today: number, year: number, month: number): number | Resolved {
+  const wanted = WEEKDAYS.findIndex((name) => name === when.day);
+  if (wanted >= 0) {
+    // 1970-01-01 was a Thursday, so +3 makes Monday 0.
+    const current = (today + 3) % 7;
+    if (when.next_week) return today - current + 7 + wanted;
+    return today + ((wanted - current + 7) % 7 || 7);
+  }
+
   switch (when.day) {
     case "none":
     case "today":
@@ -71,14 +79,6 @@ function targetDay(when: When, today: number, year: number, month: number): numb
     }
     case "in_days":
       return when.days === undefined ? ask("vague") : today + when.days;
-    case "weekday": {
-      if (!when.weekday) return ask("vague");
-      // 1970-01-01 was a Thursday, so +3 makes Monday 0.
-      const current = (today + 3) % 7;
-      const wanted = WEEKDAYS.indexOf(when.weekday);
-      if (when.next_week) return today - current + 7 + wanted;
-      return today + ((wanted - current + 7) % 7 || 7);
-    }
     case "month_day": {
       if (!when.day_of_month) return ask("vague");
       if (when.month) {
@@ -110,6 +110,8 @@ export function resolveWhen(said: When, now: Date, { allowPast = false } = {}): 
       : said;
   const local = new Date(now.getTime() + IST_OFFSET_MS);
 
+  if (when.unsure) return ask("unsure");
+
   if (when.day === "in_minutes") {
     if (when.minutes === undefined) return ask("vague");
     const at = new Date(local.getTime() + when.minutes * MINUTE_MS);
@@ -120,8 +122,9 @@ export function resolveWhen(said: When, now: Date, { allowPast = false } = {}): 
   const nowMinutes = local.getUTCHours() * 60 + local.getUTCMinutes();
   const named = targetDay(when, today, local.getUTCFullYear(), local.getUTCMonth() + 1);
   if (typeof named !== "number") return named;
-  // "Friday se pehle" means Thursday at the latest. "5 baje se pehle" keeps its day.
-  const target = when.before && when.day !== "none" && when.hour === undefined ? named - 1 : named;
+  // "Friday se pehle" means Thursday at the latest. "5 baje se pehle" keeps its day, and
+  // "month khatam hone se pehle" still includes the last day.
+  const target = when.before && when.day !== "none" && when.day !== "month_end" && when.hour === undefined ? named - 1 : named;
 
   const time = clock(when);
   if (!time) {
