@@ -16,7 +16,7 @@ export type PlanItemView = {
 export type RunView =
   | { id: string; status: "needs_answer"; question: { text: string; options: string[]; addContact?: string } }
   | { id: string; status: "needs_approval"; plan: PlanItemView[]; message: string | null }
-  | { id: string; status: "done"; reply: string };
+  | { id: string; status: "done"; reply: string; /** A small step that was just saved, to start right away. */ startTaskId?: string };
 
 export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null; remindAt: string | null };
 
@@ -38,8 +38,12 @@ export type MessageView = { id: string; runId: string; to: string; text: string;
 /** finished: sent, and that completes the task too. */
 export type MessageAction = "opened" | "sent" | "finished" | "not_sent" | "cancelled";
 
+/** Five minutes on a task with Ishita. */
+export type FocusView = { id: string; taskId: string; title: string; elapsedMs: number };
+export type FocusAction = "done" | "more" | "stop";
+
 /** demoMinutes is how far the demo clock is ahead, or null when demo mode is off. */
-export type TaskList = { tasks: TaskView[]; payments: PaymentView[]; messages: MessageView[]; demoMinutes: number | null };
+export type TaskList = { tasks: TaskView[]; payments: PaymentView[]; messages: MessageView[]; focus: FocusView | null; demoMinutes: number | null };
 
 export type TaskAction = "done" | "undo" | "snooze";
 export type DemoAction = "on" | "off" | "skip" | "next";

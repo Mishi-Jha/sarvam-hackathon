@@ -9,6 +9,10 @@ const DEADLINE = /\b(tak|pehle|pahle|before|by|deadline|last date)\b|तक|प�
 /** "Friday tak" and "Friday se pehle" are deadlines. "Friday ko" is not. */
 export const isDeadline = (phrase: string) => DEADLINE.test(phrase);
 
+/** 9:00 on the next day, as an IST string. */
+export const reminderTomorrow = (now: Date) =>
+  `${new Date(now.getTime() + IST_OFFSET_MS + 24 * 60 * 60_000).toISOString().slice(0, 10)}T${REMINDER_HOUR.task}`;
+
 /** due and the result are IST strings. A date with no time gets a default hour. */
 export function reminderFor(due: string | null, deadline: boolean, now: Date): string | null {
   if (!due) return null;

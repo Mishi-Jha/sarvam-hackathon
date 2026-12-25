@@ -3,6 +3,7 @@ import { Command } from "@langchain/langgraph";
 import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { levelOf } from "@/lib/escalation/level";
+import { REASONS, RULES } from "@/lib/escalation/rules";
 import { agentGraph, type Approval, type Pause } from "@/lib/agent/graph";
 import { friendly, RunError } from "./errors";
 import { DAY_MS, limit } from "./limits";
@@ -19,6 +20,17 @@ async function checkLimits(sessionId: string) {
   if ((everyone._sum.llmCalls ?? 0) >= limit("GLOBAL_DAILY_LLM_CALLS", 800)) {
     throw new RunError(429, "The demo has reached today's limit. Try again tomorrow.");
   }
+}
+
+/** The small step saved for an ignored task, when its rule says to begin right away. */
+async function smallStepToStart(runId: string): Promise<string | undefined> {
+  const run = await db().agentRun.findUniqueOrThrow({
+    where: { id: runId },
+    include: { results: { where: { tool: "create_task", ok: true } } },
+  });
+  const reason = REASONS.find((r) => r === run.reason);
+  if (!run.blockedTaskId || !reason || !("inMinutes" in RULES[reason].start)) return undefined;
+  return (run.results[0]?.result as { id?: string } | undefined)?.id;
 }
 
 async function advance(runId: string, input: Parameters<ReturnType<typeof agentGraph>["invoke"]>[0]): Promise<RunView> {
@@ -52,7 +64,7 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
     // An approved plan keeps its items; a rejected one is emptied.
     const status = state.plan.length ? "done" : "rejected";
     await db().agentRun.update({ where: { id: runId }, data: { status, reply } });
-    return { id: runId, status: "done", reply };
+    return { id: runId, status: "done", reply, startTaskId: await smallStepToStart(runId) };
   } catch (error) {
     const code = (error as { statusCode?: number }).statusCode;
     console.error("run failed", runId, code ?? "", (error as Error).message);

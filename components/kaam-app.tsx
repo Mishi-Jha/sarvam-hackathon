@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { levelOf, type Level } from "@/lib/escalation/level";
-import type { DemoAction, MessageAction, MessageView, PaymentAction, PaymentView, RunView, TaskAction, TaskList, TaskView } from "@/lib/runs/types";
+import type { DemoAction, FocusAction, FocusView, MessageAction, MessageView, PaymentAction, PaymentView, RunView, TaskAction, TaskList, TaskView } from "@/lib/runs/types";
 import { api, json } from "./api";
 import { ContactForm } from "./contacts";
 import { DemoBar } from "./demo-bar";
 import { Dock } from "./dock";
+import { FocusScreen } from "./focus-screen";
 import { CloseIcon } from "./icons";
 import { NavBar, type Tab } from "./nav-bar";
 import { Petals } from "./petals";
@@ -45,6 +46,7 @@ export function KaamApp() {
   const [tasks, setTasks] = useState<TaskView[] | null>(null);
   const [payments, setPayments] = useState<PaymentView[]>([]);
   const [messages, setMessages] = useState<MessageView[]>([]);
+  const [focus, setFocus] = useState<FocusView | null>(null);
   const [demo, setDemo] = useState(false);
   const [tasksFailed, setTasksFailed] = useState(false);
   const [run, setRun] = useState<RunView | null>(null);
@@ -59,6 +61,7 @@ export function KaamApp() {
       setTasks(list.tasks);
       setPayments(list.payments);
       setMessages(list.messages);
+      setFocus(list.focus);
       setDemo(list.demoMinutes !== null);
       setDemoClock(list.demoMinutes ?? 0);
       setTasksFailed(false);
@@ -96,7 +99,7 @@ export function KaamApp() {
   // Each reminder is spoken once, then once more as a question when the app goes grey. Never twice, and
   // never over the user's own recording or a conversation.
   const spoken = useRef(new Set<string>());
-  const quiet = !recorder.recording && !busy && !run;
+  const quiet = !recorder.recording && !busy && !run && !focus;
   useEffect(() => {
     const key = (t: TaskView) => `${t.id} ${t.remindAt} ${t === stuck ? "stuck" : ""}`;
     const isNew = (t: TaskView) => !spoken.current.has(key(t));
@@ -213,6 +216,31 @@ export function KaamApp() {
     }
   }
 
+  async function startTogether(taskId: string) {
+    voice.unlock();
+    close();
+    try {
+      setFocus((await api<{ focus: FocusView }>("/api/focus", json("POST", { taskId }))).focus);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function endTogether(current: FocusView, action: FocusAction) {
+    voice.stop();
+    setError(null);
+    try {
+      const next = await api<{ focus: FocusView | null }>(`/api/focus/${current.id}`, json("PATCH", { action }));
+      if (action === "done") celebrate();
+      setFocus(next.focus);
+      if (next.focus) return;
+      await loadTasks();
+      if (action === "stop") setRun({ id: current.id, status: "done", reply: "You made a start, and that's what counts. I'll remind you tomorrow at 9." });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function changeDemo(action: DemoAction) {
     voice.unlock();
     setError(null);
@@ -245,6 +273,7 @@ export function KaamApp() {
   const sky = { now, mood, speaking: voice.speaking };
   const title = celebrating ? "Nice one!" : headline(tasks, tasksFailed, groups.today.length);
   const onAction = (id: string, action: TaskAction) => void act(id, action);
+  const onStart = (id: string) => void startTogether(id);
   // The open conversation takes over from the card's own question.
   const talking = busy !== null || run?.status === "needs_answer" || deciding;
   const reminders = [...due].sort((a, b) => Number(b === stuck) - Number(a === stuck)).map((t) => (
@@ -254,6 +283,7 @@ export function KaamApp() {
       faded={ignoredLevel(t, now) !== "due"}
       onAnswer={t === stuck && !talking ? (answer) => void say(answer) : undefined}
       onAction={onAction}
+      onStart={onStart}
     />
   ));
   const paymentCard = (p: PaymentView) => <PaymentCard key={p.id} payment={p} onAction={(action) => void settle(p, action)} />;
@@ -288,6 +318,14 @@ export function KaamApp() {
 
   const page = "relative -mt-7 flex flex-col rounded-t-[1.75rem] bg-white px-6 pb-8 pt-6";
 
+  if (focus) {
+    return (
+      <div className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-white">
+        <FocusScreen key={focus.id} focus={focus} now={now} demo={demo} speaking={voice.speaking} error={error} onSpeak={voice.play} onAnswer={(action) => void endTogether(focus, action)} />
+      </div>
+    );
+  }
+
   return (
     <div data-grey={stuck !== undefined} className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-white">
       {celebrating && <Petals key={finished} />}
@@ -304,8 +342,8 @@ export function KaamApp() {
               {retry}
               {reminders}
               {unsettled}
-              <TaskGroup name="To do today" tasks={waiting(groups.today)} now={now} onAction={onAction} />
-              <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} now={now} onAction={onAction} />
+              <TaskGroup name="To do today" tasks={waiting(groups.today)} now={now} onAction={onAction} onStart={onStart} />
+              <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} now={now} onAction={onAction} onStart={onStart} />
               {upcoming.length + groups.undated.length > Math.min(upcoming.length, COMING_UP) && (
                 <button onClick={() => setTab("tasks")} className="min-h-12 self-start font-bold underline underline-offset-4">
                   See all tasks
@@ -322,10 +360,10 @@ export function KaamApp() {
               {retry}
               {reminders}
               {unsettled}
-              <TaskGroup name="Today" tasks={waiting(groups.today)} now={now} onAction={onAction} />
-              <TaskGroup name="Coming up" tasks={upcoming} now={now} onAction={onAction} />
-              <TaskGroup name="No date" tasks={waiting(groups.undated)} now={now} onAction={onAction} />
-              <TaskGroup name="Done in the last day" tasks={groups.done} now={now} onAction={onAction} />
+              <TaskGroup name="Today" tasks={waiting(groups.today)} now={now} onAction={onAction} onStart={onStart} />
+              <TaskGroup name="Coming up" tasks={upcoming} now={now} onAction={onAction} onStart={onStart} />
+              <TaskGroup name="No date" tasks={waiting(groups.undated)} now={now} onAction={onAction} onStart={onStart} />
+              <TaskGroup name="Done in the last day" tasks={groups.done} now={now} onAction={onAction} onStart={onStart} />
               {empty}
             </main>
           </>
@@ -353,6 +391,11 @@ export function KaamApp() {
           {busy && <p className="thinking pb-3 font-display text-2xl font-bold">{busy === "listening" ? "Writing that down…" : "Thinking…"}</p>}
           {error && <p role="alert" className="pb-3 text-lg font-semibold text-danger">{error}</p>}
           {!busy && run?.status === "done" && !freshOpened && <p className="whitespace-pre-line pb-3 text-xl font-semibold [overflow-wrap:anywhere]">{run.reply}</p>}
+          {!busy && run?.status === "done" && run.startTaskId && (
+            <button onClick={() => void startTogether(run.startTaskId!)} className="mb-3 min-h-14 w-full rounded-full bg-ink text-lg font-bold text-white">
+              Start now, together
+            </button>
+          )}
           {fresh.length > 0 && <div className="flex flex-col gap-3 pb-3">{fresh}</div>}
           {!busy && run?.status === "needs_answer" && (
             <div className="pb-3">

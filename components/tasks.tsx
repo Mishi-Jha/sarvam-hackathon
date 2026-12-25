@@ -2,8 +2,9 @@ import { formatDue, isLate, istNow } from "@/lib/dates/format";
 import { partOfDay } from "@/lib/dates/part-of-day";
 import { QUICK_ANSWERS } from "@/lib/escalation/rules";
 import type { TaskAction, TaskView } from "@/lib/runs/types";
-import { CheckIcon } from "./icons";
+import { CheckIcon, PlayIcon } from "./icons";
 
+type OnStart = (id: string) => void;
 type OnAction = (id: string, action: TaskAction) => void;
 
 type ReminderProps = {
@@ -13,9 +14,10 @@ type ReminderProps = {
   /** Set on the task the app went grey for: asks what is in the way. */
   onAnswer?: (answer: string) => void;
   onAction: OnAction;
+  onStart: OnStart;
 };
 
-export function ReminderCard({ task, faded, onAnswer, onAction }: ReminderProps) {
+export function ReminderCard({ task, faded, onAnswer, onAction, onStart }: ReminderProps) {
   const label = onAnswer ? "You've been putting this off" : faded ? "Still waiting for you" : "It's time for this";
   return (
     <section className={`rounded-3xl p-5 transition-colors duration-700 ${faded ? "bg-mist" : "bg-sun"}`}>
@@ -33,8 +35,11 @@ export function ReminderCard({ task, faded, onAnswer, onAction }: ReminderProps)
           </div>
         </>
       )}
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button onClick={() => onAction(task.id, "done")} className="min-h-12 flex-1 whitespace-nowrap rounded-full bg-ink px-5 font-bold text-white">
+      <button onClick={() => onStart(task.id)} className="mt-4 min-h-12 w-full rounded-full bg-ink px-5 font-bold text-white">
+        Let&apos;s do 5 minutes together
+      </button>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button onClick={() => onAction(task.id, "done")} className="min-h-12 flex-1 whitespace-nowrap rounded-full border-2 border-ink px-5 font-bold">
           Done
         </button>
         <button onClick={() => onAction(task.id, "snooze")} className="min-h-12 flex-1 whitespace-nowrap rounded-full border-2 border-ink px-5 font-bold">
@@ -45,7 +50,7 @@ export function ReminderCard({ task, faded, onAnswer, onAction }: ReminderProps)
   );
 }
 
-function Row({ task, now, onAction }: { task: TaskView; now: number; onAction: OnAction }) {
+function Row({ task, now, onAction, onStart }: { task: TaskView; now: number; onAction: OnAction; onStart: OnStart }) {
   const done = task.status === "done";
   const late = !done && task.due !== null && isLate(task.due, now);
   const hour = task.due?.slice(11, 13);
@@ -61,7 +66,8 @@ function Row({ task, now, onAction }: { task: TaskView; now: number; onAction: O
           {done && <CheckIcon className="size-4" />}
         </span>
       </button>
-      <div className="min-w-0 flex-1 border-b border-line py-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-1 border-b border-line">
+      <div className="min-w-0 flex-1 py-2.5">
         <p className={`text-lg leading-snug [overflow-wrap:anywhere] ${done ? "text-muted line-through" : "font-semibold"}`}>{task.title}</p>
         {!done && task.due && (
           <p className={`flex items-center gap-2 ${late ? "font-semibold text-danger" : "text-muted"}`}>
@@ -70,16 +76,22 @@ function Row({ task, now, onAction }: { task: TaskView; now: number; onAction: O
           </p>
         )}
       </div>
+      {!done && (
+        <button onClick={() => onStart(task.id)} aria-label={`${task.title}: do 5 minutes together`} className="-mr-2 grid size-12 shrink-0 place-items-center">
+          <span className="grid size-9 place-items-center rounded-full bg-sun"><PlayIcon className="size-5" /></span>
+        </button>
+      )}
+      </div>
     </li>
   );
 }
 
-export function TaskGroup({ name, tasks, now, onAction }: { name: string; tasks: TaskView[]; now: number; onAction: OnAction }) {
+export function TaskGroup({ name, tasks, now, onAction, onStart }: { name: string; tasks: TaskView[]; now: number; onAction: OnAction; onStart: OnStart }) {
   if (!tasks.length) return null;
   return (
     <section>
       <h2 className="font-display text-xl font-bold">{name}</h2>
-      <ul>{tasks.map((t) => <Row key={t.id} task={t} now={now} onAction={onAction} />)}</ul>
+      <ul>{tasks.map((t) => <Row key={t.id} task={t} now={now} onAction={onAction} onStart={onStart} />)}</ul>
     </section>
   );
 }

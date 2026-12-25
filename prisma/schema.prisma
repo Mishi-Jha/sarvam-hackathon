@@ -19,6 +19,7 @@ model Session {
   contacts    Contact[]
   payments    Payment[]
   messages    Message[]
+  focus       FocusSession[]
 }
 
 enum TaskStatus {
@@ -41,6 +42,7 @@ model Task {
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   messages   Message[]
+  focus      FocusSession[]
 
   @@index([sessionId, status, dueAt])
 }
@@ -170,4 +172,18 @@ model Message {
   updatedAt DateTime      @updatedAt
 
   @@index([sessionId, status])
+}
+
+/// Five minutes on a task with Ishita.
+model FocusSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  sessionId String   @db.Uuid
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  taskId    String   @db.Uuid
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  /// How it went: done, more, stop, or left when another one started first. Null while it is open.
+  outcome   String?
+  createdAt DateTime @default(now())
+
+  @@index([sessionId, createdAt])
 }

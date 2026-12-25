@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { dueFromDb } from "@/lib/dates/due";
+import { openFocus } from "@/lib/focus/service";
 import type { MessageView, PaymentView, TaskList, TaskView } from "@/lib/runs/types";
 import { currentSession } from "@/lib/session";
 import { upiLink } from "@/lib/upi/upi";
@@ -9,7 +10,7 @@ const DAY_MS = 24 * 60 * 60_000;
 /** Pending tasks, plus anything finished in the last day, payments and messages that still need the user, and the demo clock. */
 export async function GET() {
   const sessionId = await currentSession();
-  if (!sessionId) return Response.json({ tasks: [], payments: [], messages: [], demoMinutes: null } satisfies TaskList);
+  if (!sessionId) return Response.json({ tasks: [], payments: [], messages: [], focus: null, demoMinutes: null } satisfies TaskList);
   const session = await db().session.findUniqueOrThrow({ where: { id: sessionId }, select: { demoMinutes: true } });
   const tasks = await db().task.findMany({
     where: {
@@ -28,6 +29,7 @@ export async function GET() {
     orderBy: { createdAt: "asc" },
   });
   return Response.json({
+    focus: await openFocus(sessionId),
     messages: messages.map((m): MessageView => ({
       id: m.id, runId: m.runId, to: m.to, text: m.text, task: m.task.title, status: m.status === "opened" ? "opened" : "prepared",
     })),

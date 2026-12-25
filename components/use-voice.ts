@@ -37,7 +37,7 @@ export function useVoice() {
   /** Speaks a server route in the chosen language, unless spoken replies are off. */
   const play = useCallback(
     (route: string) => {
-      if (localStorage.getItem(KEY) !== "off") start(`${route}?lang=${readLanguage()}`);
+      if (localStorage.getItem(KEY) !== "off") start(`${route}${route.includes("?") ? "&" : "?"}lang=${readLanguage()}`);
     },
     [start],
   );
