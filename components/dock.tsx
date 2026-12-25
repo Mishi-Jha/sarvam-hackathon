@@ -53,34 +53,34 @@ export function Dock(props: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="relative z-10 flex items-center gap-3 bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+    <form onSubmit={submit} className="relative z-10 flex items-center gap-3 bg-white px-4 pb-2 pt-3">
       {analyser ? (
         <>
-          <button type="button" onClick={props.onCancelRecording} aria-label="Recording cancel karo" className="grid size-12 shrink-0 place-items-center rounded-full bg-mist">
+          <button type="button" onClick={props.onCancelRecording} aria-label="Cancel recording" className="grid size-12 shrink-0 place-items-center rounded-full bg-mist">
             <CloseIcon />
           </button>
           <Levels analyser={analyser} />
-          <span role="status" className="sr-only">Sun raha hoon</span>
+          <span role="status" className="sr-only">Listening</span>
         </>
       ) : (
         <input
           value={text}
           onChange={(e) => props.onText(e.target.value)}
           maxLength={500}
-          aria-label="Kya karna hai?"
+          aria-label="What do you need to do?"
           placeholder={props.placeholder}
           enterKeyHint="send"
           className="min-h-14 min-w-0 flex-1 rounded-full bg-mist px-5 text-lg placeholder:text-muted"
         />
       )}
       {typing && !analyser ? (
-        <button disabled={busy} aria-label="Bhejo" className={`${round} bg-ink`}><SendIcon className="size-7" /></button>
+        <button disabled={busy} aria-label="Send" className={`${round} bg-ink`}><SendIcon className="size-7" /></button>
       ) : (
         <button
           type="button"
           disabled={busy}
           onClick={analyser ? props.onSendRecording : props.onRecord}
-          aria-label={analyser ? "Bol diya, bhejo" : "Bol kar batao"}
+          aria-label={analyser ? "Finish and send" : "Speak"}
           className={`${round} bg-mic ${analyser ? "listening" : ""}`}
         >
           {analyser ? <SendIcon className="size-7" /> : <MicIcon className="size-7" />}

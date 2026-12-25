@@ -15,22 +15,22 @@ const dueOf = (d: Draft) => (d.date ? (d.time ? `${d.date}T${d.time}` : d.date) 
 
 /** One line saying what will happen, including when the reminder comes. */
 function summary(item: PlanItemView, due: string | null, now: number): string {
-  if (item.tool === "list_tasks") return "List dikhani hai";
+  if (item.tool === "list_tasks") return "Show your list";
   if (!item.available) return "";
   const remindAt = reminderFor(due, item.deadline, new Date(now));
   if (item.tool === "set_reminder") return remindAt ? `Reminder ${formatDue(remindAt)}` : "";
   if (item.tool === "create_task") {
-    if (!due) return "Koi date nahi, reminder bhi nahi";
+    if (!due) return "No date, so no reminder";
     if (!remindAt || remindAt === due) return formatDue(due);
     const sameDay = remindAt.startsWith(due);
     return `${formatDue(due)}, reminder ${sameDay ? formatTime(remindAt) : formatDue(remindAt)}`;
   }
   return [
-    item.status === "done" && "Ho gaya",
-    item.status === "cancelled" && "Cancel",
-    item.status === "pending" && "Wapas list mein",
-    item.newTitle && `Naya naam: ${item.newTitle}`,
-    due && `Nayi date ${formatDue(due)}`,
+    item.status === "done" && "Mark as done",
+    item.status === "cancelled" && "Cancel this task",
+    item.status === "pending" && "Move back to your list",
+    item.newTitle && `Rename to: ${item.newTitle}`,
+    due && `Move to ${formatDue(due)}`,
   ].filter(Boolean).join(", ");
 }
 
@@ -63,7 +63,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
 
   return (
     <div>
-      <h2 className="font-display text-2xl font-bold">Yeh plan theek hai?</h2>
+      <h2 className="font-display text-2xl font-bold">Does this look right?</h2>
       <ul className="mt-2">
         {plan.map((item, i) => {
           const draft = drafts[i];
@@ -73,7 +73,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
               <button
                 role="checkbox"
                 aria-checked={draft.include}
-                aria-label={`${draft.title}: plan mein rakho`}
+                aria-label={`Include ${draft.title}`}
                 disabled={!item.available || busy}
                 onClick={() => change(i, { include: !draft.include })}
                 className="-ml-2.5 grid size-12 shrink-0 place-items-center disabled:opacity-40"
@@ -85,7 +85,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
               <div className={`min-w-0 flex-1 py-2 ${draft.include ? "" : "opacity-50"}`}>
                 {editing === i && canEdit ? (
                   <div className="flex flex-col gap-2">
-                    <input value={draft.title} maxLength={200} onChange={(e) => change(i, { title: e.target.value })} aria-label="Kaam ka naam" className="field w-full font-semibold" />
+                    <input value={draft.title} maxLength={200} onChange={(e) => change(i, { title: e.target.value })} aria-label="Task name" className="field w-full font-semibold" />
                     <div className="flex flex-wrap gap-2">
                       <input type="date" value={draft.date} onChange={(e) => change(i, { date: e.target.value })} aria-label="Date" className="field grow basis-36" />
                       <input type="time" value={draft.time} disabled={!draft.date} onChange={(e) => change(i, { time: e.target.value })} aria-label="Time" className="field grow basis-32 disabled:opacity-50" />
@@ -101,7 +101,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
               </div>
               {canEdit && (
                 <button onClick={() => setEditing(editing === i ? null : i)} disabled={busy} className="min-h-12 shrink-0 px-2 font-semibold underline underline-offset-4">
-                  {editing === i ? "Bas" : "Badlo"}
+                  {editing === i ? "Done" : "Edit"}
                 </button>
               )}
             </li>
@@ -110,10 +110,10 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
       </ul>
       <div className="mt-4 flex gap-2">
         <button onClick={approve} disabled={busy || invalid} className="min-h-14 flex-1 rounded-full bg-ink text-lg font-bold text-white disabled:opacity-40">
-          Haan, karo
+          Yes, do it
         </button>
         <button onClick={() => onDecide({ approved: false })} disabled={busy} className="min-h-14 rounded-full px-5 font-bold disabled:opacity-40">
-          Rehne do
+          Not now
         </button>
       </div>
     </div>

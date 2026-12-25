@@ -55,17 +55,27 @@ button {
   right: -0.5rem;
   top: var(--orb-y);
 }
-.sky[data-part="subah"] {
+.sky[data-part="morning"] {
   --sky-top: #ffb58a; --sky-low: #ffe3b8; --orb: #ff8743; --orb-y: 48%;
 }
-.sky[data-part="dopahar"] {
+.sky[data-part="afternoon"] {
   --sky-top: #6fc3f2; --sky-low: #c9ebfb; --orb: #ffcf3d; --orb-y: 34%;
 }
-.sky[data-part="shaam"] {
+.sky[data-part="evening"] {
   --sky-top: #b78be0; --sky-low: #ffa183; --orb: #ffd873; --orb-y: 52%;
 }
-.sky[data-part="raat"] {
+.sky[data-part="night"] {
   --sky-top: #14163f; --sky-low: #3d3f92; --orb: #f4efd3; --orb-y: 36%; --sky-ink: #fff;
+}
+
+/* On a computer the app sits in a phone-sized frame. */
+@media (min-width: 48rem) and (min-height: 44rem) {
+  .frame {
+    height: min(calc(100dvh - 3rem), 54rem);
+    margin-block: 1.5rem;
+    border-radius: 2rem;
+    box-shadow: 0 1.5rem 4rem rgb(28 26 58 / 0.2);
+  }
 }
 
 .sheet {

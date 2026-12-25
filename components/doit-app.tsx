@@ -4,22 +4,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { istNow } from "@/lib/dates/format";
 import type { RunView, TaskAction, TaskView } from "@/lib/runs/types";
 import { Dock } from "./dock";
-import { CloseIcon, MuteIcon, SoundIcon } from "./icons";
+import { CloseIcon } from "./icons";
+import { NavBar, type Tab } from "./nav-bar";
 import { PlanCard, type PlanDecision } from "./plan-card";
+import { Settings } from "./settings";
 import { Sky } from "./sky";
-import { ReminderCard, TaskGroups } from "./tasks";
+import { groupTasks, ReminderCard, TaskGroup } from "./tasks";
 import { useNow } from "./use-now";
 import { useRecorder, useVoice } from "./use-voice";
 
-const EXAMPLES = ["Kal subah mummy ko call karna hai", "Friday tak assignment submit karna hai", "Aaj kya karna hai?"];
-const FAILED = "Kuch gadbad ho gayi. Phir se try karo.";
+// One of each language, because the user can speak any of them.
+const EXAMPLES = ["Call the bank tomorrow morning", "Friday tak assignment submit karna hai", "परसों शाम को doctor के पास जाना है"];
+const FAILED = "Something went wrong. Please try again.";
+const COMING_UP = 3;
 
 async function api<T>(url: string, init: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(url, init);
   } catch {
-    throw new Error("Internet check karo aur phir try karo.");
+    throw new Error("Check your internet and try again.");
   }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) throw new Error(data?.error ?? FAILED);
@@ -31,17 +35,18 @@ const json = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-function headline(tasks: TaskView[] | null, failed: boolean) {
-  if (failed && !tasks) return "List load nahi hui";
-  if (!tasks) return "Ek second…";
-  const pending = tasks.filter((t) => t.status === "pending").length;
-  if (pending) return `${pending} kaam baaki ${pending === 1 ? "hai" : "hain"}`;
-  return tasks.length ? "Sab ho gaya!" : "Kya taal rahe ho?";
+function headline(tasks: TaskView[] | null, failed: boolean, today: number) {
+  if (failed && !tasks) return "Can't load your list";
+  if (!tasks) return "One second…";
+  if (today) return `${today} left for today`;
+  if (!tasks.length) return "Putting it off?";
+  return tasks.some((t) => t.status === "pending") ? "Nothing due today" : "All done!";
 }
 
 export function DoitApp() {
   const now = useNow();
   const voice = useVoice();
+  const [tab, setTab] = useState<Tab>("today");
   const [tasks, setTasks] = useState<TaskView[] | null>(null);
   const [tasksFailed, setTasksFailed] = useState(false);
   const [run, setRun] = useState<RunView | null>(null);
@@ -151,57 +156,82 @@ export function DoitApp() {
 
   const deciding = run?.status === "needs_approval";
   const sheet = said !== null || busy !== null || error !== null;
+  const groups = groupTasks(tasks ?? [], now);
+  const waiting = (list: TaskView[]) => list.filter((t) => !due.includes(t));
+  const upcoming = waiting(groups.upcoming);
+  const onAction = (id: string, action: TaskAction) => void act(id, action);
+  const reminders = due.map((t) => <ReminderCard key={t.id} task={t} onAction={onAction} />);
+  const retry = tasksFailed && (
+    <button onClick={() => void loadTasks()} className="min-h-12 self-start font-bold underline underline-offset-4">
+      Load again
+    </button>
+  );
+  const empty = tasks?.length === 0 && (
+    <section>
+      <p className="text-lg">Tap the mic and just say it, in Hindi, Hinglish or English. For example:</p>
+      <ul className="mt-3 flex flex-col items-start gap-2">
+        {EXAMPLES.map((example) => (
+          <li key={example}>
+            <button onClick={() => void say(example)} disabled={busy !== null || deciding} className="min-h-12 rounded-2xl rounded-bl-md bg-mist px-4 py-2 text-left text-lg">
+              {example}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 
   return (
-    <div className="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-white">
-      <div className="flex-1 overflow-y-auto overscroll-contain">
-        <Sky
-          now={now}
-          title={headline(tasks, tasksFailed)}
-          action={
-            <button onClick={voice.toggle} aria-pressed={voice.enabled} aria-label="Awaaz mein jawab" className="-mr-3 grid size-12 place-items-center">
-              {voice.enabled ? <SoundIcon /> : <MuteIcon />}
-            </button>
-          }
-        />
-        <main className="relative -mt-7 flex flex-col gap-6 rounded-t-[1.75rem] bg-white px-6 pb-8 pt-6">
-          {tasksFailed && (
-            <button onClick={() => void loadTasks()} className="min-h-12 self-start font-bold underline underline-offset-4">
-              Phir se load karo
-            </button>
-          )}
-          {due.map((t) => <ReminderCard key={t.id} task={t} onAction={(id, a) => void act(id, a)} />)}
-          {tasks && tasks.length > 0 && (
-            <TaskGroups tasks={tasks.filter((t) => !due.includes(t))} onAction={(id, a) => void act(id, a)} />
-          )}
-          {tasks?.length === 0 && (
-            <section>
-              <p className="text-lg">Mic dabao aur bol do. Hindi, Hinglish, English, sab chalega. Jaise:</p>
-              <ul className="mt-3 flex flex-col items-start gap-2">
-                {EXAMPLES.map((example) => (
-                  <li key={example}>
-                    <button onClick={() => void say(example)} disabled={busy !== null || deciding} className="min-h-12 rounded-2xl rounded-bl-md bg-mist px-4 py-2 text-left text-lg">
-                      {example}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </main>
+    <div className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-white">
+      <div key={tab} className="flex-1 overflow-y-auto overscroll-contain">
+        {tab === "today" && (
+          <>
+            <Sky
+              now={now}
+              title={headline(tasks, tasksFailed, groups.today.length)}
+              done={groups.done.length}
+              total={groups.done.length + groups.today.length}
+            />
+            <main className="relative -mt-7 flex flex-col gap-6 rounded-t-[1.75rem] bg-white px-6 pb-8 pt-6">
+              {retry}
+              {reminders}
+              <TaskGroup name="To do today" tasks={waiting(groups.today)} onAction={onAction} />
+              <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} onAction={onAction} />
+              {upcoming.length + groups.undated.length > Math.min(upcoming.length, COMING_UP) && (
+                <button onClick={() => setTab("tasks")} className="min-h-12 self-start font-bold underline underline-offset-4">
+                  See all tasks
+                </button>
+              )}
+              {empty}
+            </main>
+          </>
+        )}
+        {tab === "tasks" && (
+          <main className="flex flex-col gap-7 px-6 pb-8 pt-[max(1.5rem,env(safe-area-inset-top))]">
+            <h1 className="font-display text-4xl font-bold">All tasks</h1>
+            {retry}
+            {reminders}
+            <TaskGroup name="Today" tasks={waiting(groups.today)} onAction={onAction} />
+            <TaskGroup name="Coming up" tasks={upcoming} onAction={onAction} />
+            <TaskGroup name="No date" tasks={waiting(groups.undated)} onAction={onAction} />
+            <TaskGroup name="Done in the last day" tasks={groups.done} onAction={onAction} />
+            {empty}
+          </main>
+        )}
+        {tab === "settings" && <main><Settings voice={voice} /></main>}
       </div>
 
       {sheet && (
-        <section aria-live="polite" className="sheet relative max-h-[72dvh] shrink-0 overflow-y-auto rounded-t-[1.75rem] bg-white px-6 pb-3 pt-5">
+        <section aria-live="polite" className="sheet relative max-h-[72%] shrink-0 overflow-y-auto rounded-t-[1.75rem] bg-white px-6 pb-3 pt-5">
           <div className="flex items-start justify-between gap-3">
             <p className="min-w-0 py-1 text-muted [overflow-wrap:anywhere]">{said ? `“${said}”` : ""}</p>
             {!busy && !deciding && (
-              <button onClick={close} aria-label="Band karo" className="-mr-3 -mt-2 grid size-12 shrink-0 place-items-center">
+              <button onClick={close} aria-label="Close" className="-mr-3 -mt-2 grid size-12 shrink-0 place-items-center">
                 <CloseIcon />
               </button>
             )}
           </div>
-          {busy && <p className="thinking pb-3 font-display text-2xl font-bold">{busy === "listening" ? "Sun liya, likh rahi hoon" : "Soch rahi hoon"}</p>}
+          {busy && <p className="thinking pb-3 font-display text-2xl font-bold">{busy === "listening" ? "Writing that down…" : "Thinking…"}</p>}
           {error && <p role="alert" className="pb-3 text-lg font-semibold text-danger">{error}</p>}
           {!busy && run?.status === "done" && <p className="whitespace-pre-line pb-3 text-xl font-semibold [overflow-wrap:anywhere]">{run.reply}</p>}
           {!busy && run?.status === "needs_answer" && (
@@ -222,18 +252,24 @@ export function DoitApp() {
         </section>
       )}
 
+      {/* A plan needs a decision first, so the ways to do something else step aside. */}
       {!deciding && (
-        <Dock
-          text={text}
-          placeholder={run?.status === "needs_answer" ? "Jawab do" : "Bolo ya likho"}
-          busy={busy !== null}
-          analyser={recorder.analyser}
-          onText={setText}
-          onSubmit={() => void say(text)}
-          onRecord={record}
-          onSendRecording={recorder.send}
-          onCancelRecording={recorder.cancel}
-        />
+        <>
+          {tab !== "settings" && (
+            <Dock
+              text={text}
+              placeholder={run?.status === "needs_answer" ? "Your answer" : "Speak or type a task"}
+              busy={busy !== null}
+              analyser={recorder.analyser}
+              onText={setText}
+              onSubmit={() => void say(text)}
+              onRecord={record}
+              onSendRecording={recorder.send}
+              onCancelRecording={recorder.cancel}
+            />
+          )}
+          {!recorder.recording && <NavBar tab={tab} onTab={setTab} />}
+        </>
       )}
     </div>
   );
