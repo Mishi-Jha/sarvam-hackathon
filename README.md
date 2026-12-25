@@ -5,8 +5,8 @@ acts once you approve it, and follows up when you ignore it.
 
 Built for the Sarvam Year-End Hackathon (track: Stop Procrastinating).
 
-**Status:** Phase 1 of 5. You can type tasks, approve or edit the plan, and save, finish or list tasks.
-Voice, reminders, the ignore escalation and UPI are not built yet.
+**Status:** Phase 2 of 5. You can speak or type tasks, approve or edit the plan, hear replies, and get
+reminders while the app is open. The ignore escalation and UPI are not built yet.
 
 - Demo: not deployed yet
 - Video: not recorded yet
@@ -22,8 +22,9 @@ designed to notice, ask what is blocking you, and change the task to fit the ans
 | Product | Job | Code | Status |
 |---|---|---|---|
 | Sarvam 105B (`sarvam-105b`) | Splits messages into tasks and picks tools | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Working |
-| Saaras (`saaras:v4`) | Code-mixed speech to text | | Phase 2 |
-| Bulbul (`bulbul:v4-flash`) | Spoken replies | | Phase 2 |
+| Saaras (`saaras:v4`, `codemix`) | Turns recordings into text, keeping English words in English | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
+| Bulbul (`bulbul:v4-flash`) | Speaks replies and reminders | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
+| Transliteration | Changes Romanised Hindi to Devanagari so Bulbul says it properly | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 
 ## How understanding works
 
@@ -46,8 +47,12 @@ message -> understand -> clarify (pause: ask the user) -> back to understand
 - [lib/agent/plan.ts](lib/agent/plan.ts) matches "bijli wala kaam" to a real task, and writes the questions.
 - [lib/runs/service.ts](lib/runs/service.ts) starts and resumes runs. Each run is claimed once, so a double tap
   cannot save tasks twice. Every run and tool result is logged in Postgres.
+- [lib/dates/reminder.ts](lib/dates/reminder.ts) picks the reminder time: the time you said, else 9:00, or 18:00
+  for a deadline ("Friday tak").
+- Recordings are sent to Sarvam and not stored. The speech routes only read out saved replies, so nobody can
+  use them as a free voice API.
 - There are no accounts. Each browser gets a random session id in an httpOnly cookie, and daily limits on model
-  calls protect the shared credits.
+  and voice calls protect the shared credits.
 
 Stack: Next.js, TypeScript, Tailwind, Postgres, Prisma, LangGraph.js.
 
@@ -71,7 +76,9 @@ npm run dev
 
 ## Limitations
 
-- Reminders and UPI payments are understood but do not run yet.
+- Reminders show only while the app is open. A browser may block the reminder's voice until you have tapped
+  the page once, but the card always shows.
+- UPI payments are understood but do not run yet.
 - Repeating tasks are saved once, and the plan says so.
 - Clearing cookies loses the task list, because there are no accounts.
 - "Next month", "weekend" and other vague dates make the app ask instead of guessing.
