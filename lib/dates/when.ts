@@ -11,10 +11,10 @@ export const WEEKDAYS = [
 export const whenSchema = z.strictObject({
   phrase: z.string().min(1).describe("The user's exact time words, e.g. 'parso shaam ko'"),
   day: z
-    .enum(["none", "today", "tomorrow", "yesterday", "kal", "parso", "in_days", "weekday", "month_day", "in_minutes", "other"])
+    .enum(["none", "today", "tomorrow", "yesterday", "kal", "parso", "in_days", "weekday", "month_day", "month_end", "in_minutes", "other"])
     .describe(
       "Use 'kal' / 'parso' (also कल / परसों) whenever the user says those words, never tomorrow/yesterday. " +
-        "'none' = only a clock time or part of day was said. 'other' = vague or unsupported, e.g. 'jaldi', 'next month'.",
+        "'month_end' = end of this month. 'none' = only a clock time or part of day was said. 'other' = vague or unsupported, e.g. 'jaldi', 'next month'.",
     ),
   direction: z
     .enum(["future", "past", "unclear"])
@@ -29,6 +29,10 @@ export const whenSchema = z.strictObject({
   next_week: z.boolean().optional().describe("For weekday: true only if they said 'agle' / 'next'"),
   day_of_month: z.number().int().min(1).max(31).optional().describe("For month_day: '5 tareekh' = 5"),
   month: z.number().int().min(1).max(12).optional().describe("For month_day, only if a month was said"),
+  before: z
+    .boolean()
+    .optional()
+    .describe("true only for strictly before a day: 'Friday se pehle' (से पहले). Not for 'Friday tak' or 'by Friday', which include that day"),
   part: z
     .enum(["subah", "dopahar", "shaam", "raat"])
     .optional()

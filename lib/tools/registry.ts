@@ -29,6 +29,7 @@ const tools: Tool[] = [
     schema: z.strictObject({
       title: z.string().min(1).max(200).describe("Short action, in the user's own language and script"),
       when: whenSchema.optional().describe("Only if the user said when"),
+      repeats: z.boolean().optional().describe("true if they want it regularly: 'roz', 'har Monday'"),
     }),
     requiresApproval: true,
     execute: notBuilt(1),
@@ -36,7 +37,7 @@ const tools: Tool[] = [
   defineTool({
     name: "update_task",
     description:
-      "Change a task that already exists: mark it done or cancelled, rename it, or move its date. Use for 'ho gaya', 'cancel kar do', 'aage badha do'.",
+      "Change a task that already exists: mark it done or cancelled, rename it, or move its date. Use for 'ho gaya', 'cancel kar do', 'aage badha do'. Do not call list_tasks first; the app finds the task.",
     schema: z
       .strictObject({
         task: taskRef,
@@ -72,7 +73,7 @@ const tools: Tool[] = [
     description:
       "Prepare a UPI payment to a saved contact when the user wants to send money now. Never moves money. A payment to make later is a create_task.",
     schema: z.strictObject({
-      contact: z.string().min(1).describe("Person's name as spoken. Never a UPI ID or phone number"),
+      contact: z.string().min(1).describe("Name or relation as spoken: 'Rahul', 'bhai', 'mummy'. The app matches it to a saved contact, so a relation is enough. Never a UPI ID or phone number"),
       amount: z.number().positive().max(100_000).describe("Rupees"),
       note: z.string().max(80).optional(),
     }),

@@ -1,1 +1,104 @@
-[]
+[
+  {
+    "id": "professor-email",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "कल professor को mail करना है",
+    "expect": {
+      "calls": [
+        { "tool": "create_task", "due": "2026-12-27" }
+      ]
+    }
+  },
+  {
+    "id": "groceries",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "परसों घर के लिए groceries लेने जाना है",
+    "expect": {
+      "calls": [
+        { "tool": "create_task", "due": "2026-12-28" }
+      ]
+    }
+  },
+  {
+    "id": "megha-birthday-gift",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "अगले Saturday Megha का birthday है तो Friday से पहले gift लेना है",
+    "expect": {
+      "calls": [
+        { "tool": "create_task", "due": "2026-12-31" }
+      ]
+    }
+  },
+  {
+    "id": "money-transfer",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "भाई को 500 रुपये भेजना है",
+    "expect": {
+      "calls": [
+        { "tool": "prepare_upi" }
+      ]
+    }
+  },
+  {
+    "id": "gym-and-wakeup",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "सुबह 7 बजे gym जाना है उसके लिए 6:30 उठना है",
+    "expect": {
+      "calls": [
+        { "tool": "create_task", "due": "2026-12-27T07:00" },
+        { "tool": "create_task", "due": "2026-12-27T06:30" }
+      ]
+    }
+  },
+  {
+    "id": "completed-gift",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "Gift वाला काम हो गया",
+    "tasks": ["Megha के लिए gift लेना", "Aadhaar card की photo update कराना"],
+    "expect": {
+      "calls": [
+        { "tool": "update_task" }
+      ]
+    }
+  },
+  {
+    "id": "query-tomorrow",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "कल क्या करना है",
+    "expect": {
+      "calls": [
+        { "tool": "list_tasks", "due": "2026-12-27" }
+      ]
+    }
+  },
+  {
+    "id": "aadhaar-update",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "इस महीने के अंत तक Aadhaar card की photo update करानी है",
+    "expect": {
+      "calls": [
+        { "tool": "create_task", "due": "2026-12-31" }
+      ]
+    }
+  },
+  {
+    "id": "daily-medicine",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "रोज़ सुबह 10 बजे दवाई खानी है",
+    "expect": {
+      "calls": [
+        { "tool": "create_task", "due": "2026-12-27T10:00" }
+      ]
+    }
+  },
+  {
+    "id": "naina-call",
+    "now": "2026-12-26T10:00:00+05:30",
+    "input": "कल रात 8 बजे Naina को call करना है",
+    "expect": {
+      "calls": [
+        { "tool": "create_task", "due": "2026-12-27T20:00" }
+      ]
+    }
+  }
+]

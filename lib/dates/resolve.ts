@@ -91,6 +91,10 @@ function targetDay(when: When, today: number, year: number, month: number): numb
       const [y, m] = month === 12 ? [year + 1, 1] : [year, month + 1];
       return dayNumber(y, m, when.day_of_month) ?? ask("invalid_date");
     }
+    case "month_end": {
+      const [y, m] = month === 12 ? [year + 1, 1] : [year, month + 1];
+      return dayNumber(y, m, 1)! - 1;
+    }
     default:
       return ask("vague");
   }
@@ -107,8 +111,10 @@ export function resolveWhen(when: When, now: Date, { allowPast = false } = {}): 
 
   const today = Math.floor(local.getTime() / DAY_MS);
   const nowMinutes = local.getUTCHours() * 60 + local.getUTCMinutes();
-  const target = targetDay(when, today, local.getUTCFullYear(), local.getUTCMonth() + 1);
-  if (typeof target !== "number") return target;
+  const named = targetDay(when, today, local.getUTCFullYear(), local.getUTCMonth() + 1);
+  if (typeof named !== "number") return named;
+  // "Friday se pehle" means Thursday at the latest. "5 baje se pehle" keeps its day.
+  const target = when.before && when.day !== "none" && when.hour === undefined ? named - 1 : named;
 
   const time = clock(when);
   if (!time) {

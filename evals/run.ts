@@ -26,7 +26,12 @@ type Row = { test: EvalCase; score?: Score; retried?: boolean; error?: string; m
 async function runCase(test: EvalCase): Promise<Row> {
   const start = Date.now();
   try {
-    const result = await understand(test.input, new Date(test.now), chat);
+    const result = await understand({
+      turns: [{ role: "user", content: test.input }],
+      now: new Date(test.now),
+      tasks: test.tasks,
+      chat,
+    });
     return { test, score: score(test, result), retried: result.retried, ms: Date.now() - start };
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode;

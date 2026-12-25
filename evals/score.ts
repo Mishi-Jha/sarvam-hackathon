@@ -14,6 +14,8 @@ export const caseSchema = z.strictObject({
   id: z.string().min(1),
   now: z.iso.datetime({ offset: true }),
   input: z.string().min(1),
+  // Titles of tasks the user already has.
+  tasks: z.array(z.string().min(1)).optional(),
   expect: z.union([
     z.strictObject({ calls: z.array(expectedCall).min(1) }),
     z.strictObject({ ask: z.literal(true) }),

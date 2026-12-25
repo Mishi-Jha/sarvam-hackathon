@@ -48,12 +48,15 @@ function check(call: ToolCall, now: Date): Checked {
   return { ok: true, call: { tool: tool.name, args, due } };
 }
 
-/** Message -> validated tool calls. Nothing is executed here. */
-export async function understand(input: string, now: Date, chat: Chat): Promise<Understanding> {
+export type Turn = { role: "user" | "assistant"; content: string };
+type Input = { turns: Turn[]; now: Date; chat: Chat; tasks?: string[] };
+
+/** Conversation -> validated tool calls. Nothing is executed here. */
+export async function understand({ turns, now, chat, tasks }: Input): Promise<Understanding> {
   const tools = toolDefinitions();
   const messages: ChatMessage[] = [
-    { role: "system", content: systemPrompt(now) },
-    { role: "user", content: input },
+    { role: "system", content: systemPrompt(now, tasks) },
+    ...turns,
   ];
 
   for (const retried of [false, true]) {
@@ -61,7 +64,7 @@ export async function understand(input: string, now: Date, chat: Chat): Promise<
     const checked = answer.toolCalls.map((call) => check(call, now));
 
     if (checked.every((c) => c.ok)) {
-      return { calls: checked.map((c) => c.call), reply: answer.content, retried, failed: false };
+      return { calls: checked.map((c) => c.call), reply: answer.content?.trim() || null, retried, failed: false };
     }
     messages.push(
       { role: "assistant", content: answer.content ?? undefined, tool_calls: answer.toolCalls },
