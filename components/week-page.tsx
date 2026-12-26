@@ -4,12 +4,12 @@ import { SoundIcon } from "./icons";
 
 const MAX_BLOCKS = 7;
 
-/** One block for each time, filled when it counts. The words next to it say the same. */
-function Blocks({ filled, total, colour }: { filled: number; total: number; colour: string }) {
+/** One block for each time: filled when it counts, dashed while it is waiting. The words next to it say the same. */
+function Blocks({ filled, total, waiting = 0, colour }: { filled: number; total: number; waiting?: number; colour: string }) {
   return (
     <span aria-hidden="true" className="flex flex-wrap gap-1.5">
-      {Array.from({ length: Math.min(total, MAX_BLOCKS) }, (_, i) => (
-        <span key={i} className={`size-5 rounded-md border-[2.5px] border-ink ${i < filled ? colour : "bg-white"}`} />
+      {Array.from({ length: Math.min(total + waiting, MAX_BLOCKS) }, (_, i) => (
+        <span key={i} className={`size-5 rounded-md border-[2.5px] border-ink ${i < filled ? colour : "bg-white"} ${i >= total ? "border-dashed" : ""}`} />
       ))}
     </span>
   );
@@ -82,8 +82,8 @@ export function WeekPage({ recap, failed, canSpeak, speaking, onSpeak, onRetry }
       {recap.ways.length > 0 && (
         <Card title="What you tried">
           {recap.ways.map((w) => (
-            <Row key={w.way} label={w.label} count={`worked ${w.worked} of ${w.tried}`}>
-              <Blocks filled={w.worked} total={w.tried} colour="bg-mint" />
+            <Row key={w.way} label={w.label} count={[w.tried > 0 && `worked ${w.worked} of ${w.tried}`, w.waiting > 0 && (w.tried + w.waiting > 1 ? `${w.waiting} waiting` : "waiting")].filter(Boolean).join(", ")}>
+              <Blocks filled={w.worked} total={w.tried} waiting={w.waiting} colour="bg-mint" />
             </Row>
           ))}
         </Card>

@@ -193,5 +193,6 @@ The app runs on Vercel with a Neon Postgres database, both in Singapore, the clo
 - Tested in Chrome, and without voice in Safari's engine. The mic and voice are not tested on an iPhone yet.
 - One photo at a time, and no PDFs yet. Tested on clean and slightly tilted sample pages, not on real handwriting or
   crumpled paper, so check the dates before you approve.
-- The weekly recap can't know why something worked. It counts what you finished after each suggestion.
+- The weekly recap can't know why something worked. It counts what you finished after each suggestion. One whose
+  reminder has not come yet shows as "waiting".
 - "Next month", "weekend" and other vague dates make the app ask instead of guessing.

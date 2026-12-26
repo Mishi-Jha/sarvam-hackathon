@@ -6,15 +6,14 @@ export const RECAP_DAYS = 7;
 /** One time a task was ignored until the app asked why, and what became of the answer. */
 export type Stuck = {
   reason: Reason;
-  /** The small step the user approved. */
-  step: "done" | "open" | null;
-  /** The drafted message the user approved. */
-  message: "sent" | "unsent" | null;
-  /** True when the only change was a new reminder time. */
-  moved: boolean;
-  /** True when the ignored task itself is now done. */
-  finished: boolean;
+  /** What happened to the small step, the drafted message or the new reminder time that the user approved. */
+  step: Outcome | null;
+  message: Outcome | null;
+  time: Outcome | null;
 };
+
+/** waiting: its reminder has not come yet, so it is too early to say. */
+export type Outcome = "worked" | "failed" | "waiting";
 
 export const WAYS = ["together", "message", "step", "time"] as const;
 export type Way = (typeof WAYS)[number];
@@ -33,7 +32,7 @@ export type RecapView = {
   /** Most common first. */
   reasons: { reason: Reason; label: string; count: number }[];
   /** Best first. Only what the user tried. */
-  ways: { way: Way; label: string; worked: number; tried: number }[];
+  ways: { way: Way; label: string; worked: number; /** Without the ones still waiting. */ tried: number; waiting: number }[];
   /** What Ishita says, in order. */
   lines: string[];
   tip: string;
@@ -53,6 +52,18 @@ const WAY: Record<Way, { label: string; noun: string }> = {
   time: { label: "A new reminder time", noun: "a new reminder time" },
 };
 
+/** Said while a suggestion still has time, so the tip never offers something the user has just been given. */
+const WAITING_TIP: Record<Way, string> = {
+  message: "Your message is ready. Sending it is the last step.",
+  step: "Your smaller step is ready. Do just that one, and see how it feels.",
+  time: "Your new reminder is set. When it comes, start with just 5 minutes.",
+  together: "",
+};
+/** What each reason's tip suggests, to avoid repeating one that has just not worked. */
+const SUGGESTS: Partial<Record<Reason, Way>> = { boring: "together", confused: "step", no_time: "step", scared: "message" };
+const TRY_TOGETHER = "Next week, try 5 minutes together with me. You can stop after that.";
+const TELL_ME = "Next week, when you get stuck, tell me sooner. We'll find another way.";
+
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 function howOften({ worked, tried }: { worked: number; tried: number }): string {
@@ -61,16 +72,17 @@ function howOften({ worked, tried }: { worked: number; tried: number }): string 
 }
 
 function countWays({ stuck, sessions }: Week) {
-  const outcomes: Record<Way, boolean[]> = {
-    together: sessions.map((s) => s.helped),
-    message: stuck.flatMap((s) => (s.message ? [s.message === "sent"] : [])),
-    step: stuck.flatMap((s) => (s.step ? [s.step === "done"] : [])),
-    time: stuck.flatMap((s) => (s.moved ? [s.finished] : [])),
+  const outcomes: Record<Way, Outcome[]> = {
+    together: sessions.map((s) => (s.helped ? "worked" : "failed")),
+    message: stuck.flatMap((s) => s.message ?? []),
+    step: stuck.flatMap((s) => s.step ?? []),
+    time: stuck.flatMap((s) => s.time ?? []),
   };
+  const count = (way: Way, outcome: Outcome) => outcomes[way].filter((o) => o === outcome).length;
   return WAYS.map((way) => ({
-    way, label: WAY[way].label, worked: outcomes[way].filter(Boolean).length, tried: outcomes[way].length,
+    way, label: WAY[way].label, worked: count(way, "worked"), tried: count(way, "worked") + count(way, "failed"), waiting: count(way, "waiting"),
   }))
-    .filter((w) => w.tried > 0)
+    .filter((w) => w.tried + w.waiting > 0)
     .sort((a, b) => b.worked - a.worked || a.tried - b.tried);
 }
 
@@ -108,12 +120,20 @@ export function recapOf(week: Week): RecapView {
     lines.push(`You got stuck ${times(stuck)}, for a different mix of reasons.`);
   }
   if (worked) lines.push(worked);
-  else if (ways.length) lines.push("Nothing has clicked yet, and that's okay.");
+  else if (ways.some((w) => w.tried)) lines.push("Nothing has clicked yet, and that's okay.");
+
+  const waiting = ways.find((w) => w.waiting > 0);
+  const suggested = SUGGESTS[top[0].reason];
+  const alreadyTried = (way?: Way) => ways.some((w) => w.way === way);
+  const tip = waiting ? WAITING_TIP[waiting.way]
+    : best ? `Next week, when you feel stuck, try ${WAY[best.way].noun} first.`
+    : !alreadyTried(suggested) ? REASON[top[0].reason].tip
+    : alreadyTried("together") ? TELL_ME : TRY_TOGETHER;
 
   return {
     ...base, lines,
     headline: top.length === 1 ? REASON[top[0].reason].headline : "A mix of things got in the way",
-    tip: best ? `Next week, when you feel stuck, try ${WAY[best.way].noun} first.` : REASON[top[0].reason].tip,
+    tip,
   };
 }
 
