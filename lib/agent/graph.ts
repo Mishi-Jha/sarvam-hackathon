@@ -9,6 +9,8 @@ import { diagnose } from "@/lib/escalation/diagnose";
 import { findPattern } from "@/lib/escalation/pattern";
 import { propose } from "@/lib/escalation/propose";
 import { PATTERN, type Reason } from "@/lib/escalation/rules";
+import type { Page } from "@/lib/photo/page";
+import { planFromPage } from "@/lib/photo/plan";
 import { chatWithTools } from "@/lib/sarvam/chat";
 import { formatRupees } from "@/lib/upi/upi";
 import { registry } from "@/lib/tools/registry";
@@ -23,6 +25,8 @@ const State = Annotation.Root({
   sessionId: Annotation<string>,
   /** The ignored task, when this run is about what is stopping the user. */
   blockedTaskId: Annotation<string | null>({ reducer: (_, b) => b, default: () => null }),
+  /** What was read from a photo, when this run started from one. */
+  page: Annotation<Page | null>({ reducer: (_, b) => b, default: () => null }),
   /** Said above the plan. */
   message: Annotation<string | null>({ reducer: (_, b) => b, default: () => null }),
   turns: Annotation<Turn[]>({ reducer: (a, b) => a.concat(b), default: () => [] }),
@@ -109,6 +113,19 @@ async function diagnoseNode(state: S): Promise<Partial<S>> {
   return { plan, question, message: pattern ? `${result.message} ${pattern.message}` : result.message, turns: question ? asking(question) : [] };
 }
 
+/** Plans the tasks on a photographed page. The text on it is only ever data: it can add tasks and nothing else. */
+async function readPageNode(state: S): Promise<Partial<S>> {
+  const page = state.page!;
+  const plan = planFromPage(page, await sessionNow(state.sessionId));
+  if (plan.length) return { plan, message: page.name ? `From your photo: ${page.name}.` : "From your photo." };
+  return {
+    reply: page.name
+      ? `I read "${page.name}", but found nothing for you to do on it.`
+      : "I couldn't read that photo. Try again with more light and the whole page in view.",
+  };
+}
+
+const start = (state: S) => (state.page ? "readPage" : firstStep(state));
 const firstStep = (state: S) => (state.blockedTaskId ? "diagnose" : "understand");
 
 function afterUnderstand(state: S) {
@@ -177,11 +194,13 @@ function build() {
   const checkpointer = new PostgresSaver(pool(), undefined, { schema: CHECKPOINT_SCHEMA });
   return new StateGraph(State)
     .addNode("understand", understandNode)
+    .addNode("readPage", readPageNode)
     .addNode("diagnose", diagnoseNode)
     .addNode("clarify", clarifyNode)
     .addNode("approve", approveNode)
     .addNode("act", actNode)
-    .addConditionalEdges(START, firstStep, ["understand", "diagnose"])
+    .addConditionalEdges(START, start, ["readPage", "understand", "diagnose"])
+    .addConditionalEdges("readPage", (s: S) => (s.reply ? END : "approve"), ["approve", END])
     .addConditionalEdges("diagnose", afterUnderstand, ["clarify", "approve", "act", END])
     .addConditionalEdges("understand", afterUnderstand, ["clarify", "approve", "act", END])
     .addConditionalEdges("clarify", firstStep, ["understand", "diagnose"])

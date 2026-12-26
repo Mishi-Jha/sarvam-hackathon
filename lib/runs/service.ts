@@ -4,6 +4,8 @@ import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { levelOf } from "@/lib/escalation/level";
 import { REASONS, RULES } from "@/lib/escalation/rules";
+import { PAGE_SCHEMA, readPage } from "@/lib/photo/page";
+import { extractFromPhoto } from "@/lib/sarvam/documents";
 import { agentGraph, type Approval, type Pause } from "@/lib/agent/graph";
 import { friendly, RunError } from "./errors";
 import { DAY_MS, limit } from "./limits";
@@ -80,6 +82,34 @@ export async function startRun(sessionId: string, input: string): Promise<RunVie
   await checkLimits(sessionId);
   const run = await db().agentRun.create({ data: { sessionId, input } });
   return advance(run.id, { runId: run.id, sessionId, turns: [{ role: "user", content: input }] });
+}
+
+/** Reading a page is a paid call too, with its own daily limits. */
+async function checkPhotoLimits(sessionId: string) {
+  const where = { photo: true, createdAt: { gte: new Date(Date.now() - DAY_MS) } };
+  const [mine, everyone] = await Promise.all([
+    db().agentRun.count({ where: { ...where, sessionId } }),
+    db().agentRun.count({ where }),
+  ]);
+  if (mine >= limit("SESSION_DAILY_PHOTOS", 15) || everyone >= limit("GLOBAL_DAILY_PHOTOS", 100)) {
+    throw new RunError(429, "You've reached today's photo limit. You can still speak or type.");
+  }
+}
+
+/** Starts a run from a photo of a page. The photo goes to Sarvam and is not stored here. */
+export async function startPhotoRun(sessionId: string, photo: Blob): Promise<RunView> {
+  await checkPhotoLimits(sessionId);
+  const run = await db().agentRun.create({ data: { sessionId, input: "(photo)", photo: true } });
+  let page;
+  try {
+    page = readPage(await extractFromPhoto(photo, PAGE_SCHEMA, run.id));
+  } catch (error) {
+    const { statusCode: code, message } = error as { statusCode?: number; message: string };
+    console.error("photo failed", run.id, code ?? "", message);
+    await db().agentRun.update({ where: { id: run.id }, data: { status: "failed", error: `${code ?? ""} ${message}`.trim().slice(0, 500) } });
+    throw code && ![400, 413, 422].includes(code) ? friendly(error) : new RunError(502, "I couldn't read that photo. Try again, or type the task.");
+  }
+  return advance(run.id, { runId: run.id, sessionId, page });
 }
 
 /** Starts a run from the user's answer to "what's stopping you?". */

@@ -74,6 +74,8 @@ model AgentRun {
   reply         String?
   error         String?
   llmCalls      Int          @default(0)
+  /// Started from a photo, counted against the daily photo limits. The photo itself is not stored.
+  photo         Boolean      @default(false)
   /// Set when the message answers "what is stopping you?" about an ignored task.
   blockedTaskId String?      @db.Uuid
   /// The reason the agent chose: boring, confused, no_time, scared or other.
