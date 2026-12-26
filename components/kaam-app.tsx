@@ -264,15 +264,26 @@ export function KaamApp() {
     }
   }
 
-  async function changeDemo(action: DemoAction) {
+  // Demo changes are sent one after another, so quick taps can't arrive in the wrong order.
+  const demoQueue = useRef<Promise<unknown>>(Promise.resolve());
+  function changeDemo(action: DemoAction) {
     voice.unlock();
     setError(null);
-    try {
-      await api("/api/demo", json("PATCH", { action }));
-      await loadTasks();
-    } catch (e) {
-      setError((e as Error).message);
-    }
+    // The switch moves at once. A list requested before this tap must not move it back.
+    latest.current++;
+    const switching = action === "on" || action === "off";
+    if (switching) setDemo(action === "on");
+    const sent = demoQueue.current.then(async () => {
+      try {
+        await api("/api/demo", json("PATCH", { action }));
+      } catch (e) {
+        setError((e as Error).message);
+        if (switching && demoQueue.current === sent) setDemo(action === "off");
+      }
+      // Also after a failure, to show what the server really has. A later tap loads its own list.
+      if (demoQueue.current === sent) await loadTasks();
+    });
+    demoQueue.current = sent;
   }
 
   function openTab(next: Tab) {
@@ -359,7 +370,7 @@ export function KaamApp() {
   return (
     <div data-grey={stuck !== undefined} className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-canvas">
       {celebrating && <Petals key={finished} />}
-      {demo && <DemoBar now={now} onChange={(a) => void changeDemo(a)} />}
+      {demo && <DemoBar now={now} onChange={(a) => changeDemo(a)} />}
       <div key={tab} className="flex-1 overflow-y-auto overscroll-contain">
         {tab === "today" && (
           <>
@@ -408,7 +419,7 @@ export function KaamApp() {
           <>
             <Sky {...sky} title="Settings" />
             <main className={page}>
-              <Settings voice={voice} push={push} demo={demo} onDemo={() => void changeDemo(demo ? "off" : "on")} />
+              <Settings voice={voice} push={push} demo={demo} onDemo={() => changeDemo(demo ? "off" : "on")} />
             </main>
           </>
         )}
