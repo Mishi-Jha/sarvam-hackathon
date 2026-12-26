@@ -21,3 +21,4 @@ export const TodayIcon = icon(<><circle cx="12" cy="12" r="4" /><path d="M12 3v2
 export const ListIcon = icon(<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />);
 export const SettingsIcon = icon(<><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></>);
 export const CameraIcon = icon(<><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z" /><circle cx="12" cy="13" r="3.5" /></>);
+export const WeekIcon = icon(<path d="M5 20v-6M12 20V5M19 20v-9M3 20h18" />);

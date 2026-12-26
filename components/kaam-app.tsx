@@ -18,7 +18,6 @@ import { shrinkPhoto } from "./photo";
 import { PlanCard, type PlanDecision } from "./plan-card";
 import { PushNudge } from "./push-nudge";
 import { RecapNudge } from "./recap-nudge";
-import { RecapScreen } from "./recap-screen";
 import { Settings } from "./settings";
 import { Face, type Mood } from "./face";
 import { Sky, skyPart } from "./sky";
@@ -26,6 +25,7 @@ import { groupTasks, ReminderCard, TaskGroup } from "./tasks";
 import { setDemoClock, useNow } from "./use-now";
 import { usePush } from "./use-push";
 import { useRecorder, useVoice } from "./use-voice";
+import { WeekPage } from "./week-page";
 
 // One of each language, because the user can speak any of them.
 const EXAMPLES = ["Call the bank tomorrow morning", "Friday tak assignment submit karna hai", "परसों शाम को doctor के पास जाना है"];
@@ -33,7 +33,7 @@ const EXAMPLE_COLOURS = ["bg-peach", "bg-lilac", "bg-aqua"];
 const COMING_UP = 3;
 const CELEBRATE_MS = 2600;
 const PHOTO_KEY = "kaamai-photo-ok";
-const BUSY = { listening: "Writing that down…", thinking: "Thinking…", reading: "Reading your page…", recap: "Looking back at your week…" };
+const BUSY = { listening: "Writing that down…", thinking: "Thinking…", reading: "Reading your page…" };
 
 /** App times are IST text such as 2026-12-26T09:00. */
 const ignoredLevel = (task: TaskView, now: number): Level =>
@@ -56,6 +56,7 @@ export function KaamApp() {
   const [messages, setMessages] = useState<MessageView[]>([]);
   const [focus, setFocus] = useState<FocusView | null>(null);
   const [recap, setRecap] = useState<RecapView | null>(null);
+  const [recapFailed, setRecapFailed] = useState(false);
   const [demo, setDemo] = useState(false);
   const [tasksFailed, setTasksFailed] = useState(false);
   const [run, setRun] = useState<RunView | null>(null);
@@ -133,7 +134,7 @@ export function KaamApp() {
   // Each reminder is spoken once, then once more as a question when the app goes grey. Never twice, and
   // never over the user's own recording or a conversation.
   const spoken = useRef(new Set<string>());
-  const quiet = !recorder.recording && !busy && !run && !focus && !recap;
+  const quiet = !recorder.recording && !busy && !run && !focus && tab !== "week";
   useEffect(() => {
     const key = (t: TaskView) => `${t.id} ${t.remindAt} ${t === stuck ? "stuck" : ""}`;
     const isNew = (t: TaskView) => !spoken.current.has(key(t));
@@ -289,18 +290,23 @@ export function KaamApp() {
     }
   }
 
-  async function openRecap() {
-    voice.unlock();
-    close();
-    setBusy("recap");
+  const loadRecap = useCallback(async () => {
     try {
       setRecap(await api<RecapView>("/api/recap", { cache: "no-store" }));
-      voice.play("/api/recap/speech");
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(null);
+      setRecapFailed(false);
+    } catch {
+      setRecapFailed(true);
     }
+  }, []);
+  // A new list means something may have been finished, or the demo clock moved.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the fetch resolves
+    if (tab === "week") void loadRecap();
+  }, [tab, tasks, loadRecap]);
+
+  function hearRecap() {
+    voice.unlock();
+    voice.play("/api/recap/speech");
   }
 
   async function endTogether(current: FocusView, action: FocusAction) {
@@ -341,6 +347,9 @@ export function KaamApp() {
   }
 
   function openTab(next: Tab) {
+    // My Week has no conversation, so an open one would cover it.
+    if (next === "week") close();
+    else if (tab === "week") voice.stop();
     setTab(next);
     // The list may have changed in another window or from a notification.
     if (next !== "settings") void loadTasks();
@@ -431,24 +440,6 @@ export function KaamApp() {
     );
   }
 
-  if (recap) {
-    return (
-      <div className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-canvas">
-        <RecapScreen
-          recap={recap}
-          now={now}
-          speaking={voice.speaking}
-          canSpeak={voice.enabled}
-          onSpeak={() => voice.play("/api/recap/speech")}
-          onClose={() => {
-            voice.stop();
-            setRecap(null);
-          }}
-        />
-      </div>
-    );
-  }
-
   return (
     <div data-grey={stuck !== undefined} className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-canvas">
       {celebrating && <Petals key={finished} />}
@@ -465,7 +456,7 @@ export function KaamApp() {
               {retry}
               {reminders}
               {unsettled}
-              {!stuck && now > 0 && tasks !== null && tasks.length > 0 && <RecapNudge now={now} onOpen={() => void openRecap()} />}
+              {!stuck && now > 0 && tasks !== null && tasks.length > 0 && <RecapNudge now={now} onOpen={() => { openTab("week"); hearRecap(); }} />}
               {!stuck && tasks?.some((t) => t.status === "pending" && t.remindAt) && <PushNudge push={push} />}
               <TaskGroup name="To do today" tasks={waiting(groups.today)} now={now} onAction={onAction} onStart={onStart} />
               <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} now={now} onAction={onAction} onStart={onStart} />
@@ -494,12 +485,15 @@ export function KaamApp() {
               <TaskGroup name="Later" tasks={groups.later} now={now} onAction={onAction} onStart={onStart} />
               <TaskGroup name="No date" tasks={groups.undated} now={now} onAction={onAction} onStart={onStart} />
               <TaskGroup name="Done in the last day" tasks={groups.done} now={now} onAction={onAction} onStart={onStart} />
-              {tasks !== null && tasks.length > 0 && (
-                <button onClick={() => void openRecap()} disabled={busy !== null || deciding} className="btn min-h-13 w-full bg-lilac">
-                  How was my week?
-                </button>
-              )}
               {empty}
+            </main>
+          </>
+        )}
+        {tab === "week" && (
+          <>
+            <Sky {...sky} title={recap?.headline ?? "My Week"} />
+            <main className={`${page} gap-5`}>
+              <WeekPage recap={recap} failed={recapFailed} canSpeak={voice.enabled} speaking={voice.speaking} onSpeak={hearRecap} onRetry={() => void loadRecap()} />
             </main>
           </>
         )}
@@ -595,7 +589,7 @@ export function KaamApp() {
       {/* A plan needs a decision first, so the ways to do something else step aside. */}
       {!deciding && (
         <div className={`relative z-10 flex flex-col gap-1.5 bg-white px-4 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-2.5 ${sheet ? "" : "border-t-[3px] border-ink"}`}>
-          {tab !== "settings" && (
+          {(tab === "today" || tab === "tasks") && (
             <Dock
               text={text}
               placeholder={run?.status === "needs_answer" ? "Your answer" : asking ? "Tell me why" : "Speak or type a task"}

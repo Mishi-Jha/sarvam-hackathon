@@ -5,7 +5,7 @@ import { istNow } from "@/lib/dates/format";
 
 const KEY = "kaamai-recap-seen";
 
-/** On Sundays, offers the look back once. It is always on the Tasks page too. */
+/** On Sundays, offers the look back once. It is always in My Week too. */
 export function RecapNudge({ now, onOpen }: { now: number; onOpen: () => void }) {
   const today = istNow(now).slice(0, 10);
   const [seen, setSeen] = useState(() => localStorage.getItem(KEY));

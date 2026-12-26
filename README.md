@@ -39,7 +39,7 @@ the small step does not hide the real work. The timing and all five rules are in
 time of day, based on when your reminders get ignored and when you finish things:
 [lib/escalation/pattern.ts](lib/escalation/pattern.ts).
 
-**It looks back with you.** On Sundays, or any time from the Tasks page, Ishita tells you what stopped you most in the
+**It looks back with you.** On Sundays, or any time in the My Week tab, Ishita tells you what stopped you most in the
 last 7 days, what worked, and one thing to try next. It is counted from what you did, in code, so nothing is made up:
 [lib/recap/recap.ts](lib/recap/recap.ts).
 

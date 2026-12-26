@@ -1,10 +1,11 @@
-import { ListIcon, SettingsIcon, TodayIcon } from "./icons";
+import { ListIcon, SettingsIcon, TodayIcon, WeekIcon } from "./icons";
 
-export type Tab = "today" | "tasks" | "settings";
+export type Tab = "today" | "tasks" | "week" | "settings";
 
 const TABS = [
   { id: "today", label: "Today", Icon: TodayIcon },
   { id: "tasks", label: "Tasks", Icon: ListIcon },
+  { id: "week", label: "My Week", Icon: WeekIcon },
   { id: "settings", label: "Settings", Icon: SettingsIcon },
 ] as const;
 
