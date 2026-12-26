@@ -1,4 +1,5 @@
 import { formatDue, isLate, istNow } from "@/lib/dates/format";
+import { describeRepeat } from "@/lib/dates/repeat";
 import { partOfDay } from "@/lib/dates/part-of-day";
 import { QUICK_ANSWERS } from "@/lib/escalation/rules";
 import type { TaskAction, TaskView } from "@/lib/runs/types";
@@ -76,6 +77,9 @@ function Row({ task, now, onAction, onStart }: { task: TaskView; now: number; on
             {hour && <span aria-hidden="true" data-part={partOfDay(Number(hour))} className="day-dot shrink-0" />}
             <span>{late ? "Late: " : ""}{formatDue(task.due, now)}</span>
           </p>
+        )}
+        {!done && task.repeat && (
+          <p className="mt-1 inline-block rounded-md border-2 border-ink bg-sun px-2 text-[0.8125rem] font-bold">{describeRepeat(task.repeat)}</p>
         )}
       </div>
       {!done && (

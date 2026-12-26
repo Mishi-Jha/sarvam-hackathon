@@ -2,13 +2,14 @@ import { z } from "zod";
 import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { dayRange, dueToDb } from "@/lib/dates/due";
-import { whenSchema } from "@/lib/dates/when";
+import { WEEKDAYS, whenSchema } from "@/lib/dates/when";
+import { finishTask, reopenTask } from "@/lib/tasks/finish";
 import type { Contact } from "@/lib/upi/upi";
 
 export type ToolContext = { sessionId: string; runId: string };
 
 /** A validated call whose date and target task have been worked out in code. */
-export type ResolvedCall<Args> = { args: Args; due: string | null; taskId: string | null; remindAt: string | null; payee: Contact | null };
+export type ResolvedCall<Args> = { args: Args; due: string | null; taskId: string | null; remindAt: string | null; payee: Contact | null; repeat: string | null };
 
 export type Tool<S extends z.ZodType = z.ZodType> = {
   name: string;
@@ -34,14 +35,18 @@ const tools: Tool[] = [
     description:
       "Add ONE new task. Call once per task. If the user gives a time, or asks to be reminded about something new, put it in 'when'; do not also call set_reminder.",
     schema: z.strictObject({
-      title: z.string().min(1).max(200).describe("Short action in the user's own language and script, without the time words: 'Friday se pehle form bharna hai' becomes 'form bharna'"),
+      title: z.string().min(1).max(200).describe("Short action in the user's own language and script, without the time words: 'Friday se pehle form bharna hai' becomes 'form bharna', 'roz subah paani peena hai' becomes 'paani peena'"),
       when: whenSchema.optional().describe("Only if the user said when"),
-      repeats: z.boolean().optional().describe("true if they want it regularly: 'roz', 'har Monday'"),
+      repeats: z
+        .enum(["daily", "weekly", "monthly", "other"])
+        .optional()
+        .describe("Only if they want it regularly. daily: 'roz', 'har din', 'daily'. weekly: 'har Monday', 'weekdays'. monthly: 'har mahine 5 tareekh'. other: any other pattern, such as 'har 2 din' or 'har ghante'. 'when' then holds just the clock time, the date for monthly, or when to start"),
+      repeat_on: z.array(z.enum(WEEKDAYS)).max(7).optional().describe("For weekly: every weekday they named. Monday to Friday for 'weekdays'"),
     }),
     requiresApproval: true,
-    execute: ({ args, due, remindAt }, { sessionId }) =>
+    execute: ({ args, due, remindAt, repeat }, { sessionId }) =>
       db().task.create({
-        data: { sessionId, title: args.title, ...dueToDb(due), remindAt: dueToDb(remindAt).dueAt },
+        data: { sessionId, title: args.title, repeat: due && repeat, ...dueToDb(due), remindAt: dueToDb(remindAt).dueAt },
       }),
   }),
   defineTool({
@@ -60,16 +65,19 @@ const tools: Tool[] = [
     execute: async ({ args, due, taskId, remindAt }, { sessionId }) => {
       if (!taskId) throw new Error("No matching task.");
       // The sessionId filter stops one user from changing another user's task.
+      const now = await sessionNow(sessionId);
       const { count } = await db().task.updateMany({
         where: { id: taskId, sessionId },
         data: {
-          status: args.status,
-          doneAt: args.status ? (args.status === "done" ? await sessionNow(sessionId) : null) : undefined,
+          // Cancelling also ends a task that repeats, because only a finished one adds the next.
+          status: args.status === "cancelled" ? args.status : undefined,
           title: args.title,
           ...(args.when ? { ...dueToDb(due), remindAt: dueToDb(remindAt).dueAt } : {}),
         },
       });
       if (!count) throw new Error("The task no longer exists.");
+      if (args.status === "done") await db().$transaction((tx) => finishTask(tx, sessionId, taskId, now));
+      if (args.status === "pending") await db().$transaction((tx) => reopenTask(tx, sessionId, taskId));
       return { taskId };
     },
   }),

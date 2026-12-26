@@ -44,4 +44,10 @@ describe("buildPlan", () => {
   it("asks who when the name could be someone else", () => {
     expect(pay("Rahul Sharma", ["Rahul"]).question?.options).toEqual(["Rahul", "Someone else"]);
   });
+  it("keeps how a task repeats, and says when it can't", () => {
+    const call = (repeats: string, repeat: string | null) =>
+      buildPlan([{ tool: "create_task", args: { title: "Gym", repeats }, due: { ok: true, due: "2026-12-28" }, repeat }], []).plan[0];
+    expect([call("weekly", "weekly:monday").repeat, call("weekly", "weekly:monday").note]).toEqual(["weekly:monday", null]);
+    expect([call("other", null).repeat, call("other", null).note]).toEqual([null, expect.stringContaining("saved once")]);
+  });
 });

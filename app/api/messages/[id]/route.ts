@@ -7,6 +7,7 @@ import { CHECK_IN_MINUTES } from "@/lib/escalation/rules";
 import type { MessageStatus } from "@/lib/generated/prisma/enums";
 import { queueRemindersLater } from "@/lib/push/reminders";
 import { RunError } from "@/lib/runs/errors";
+import { finishTask } from "@/lib/tasks/finish";
 import { handle } from "@/lib/runs/http";
 import { currentSession } from "@/lib/session";
 
@@ -42,7 +43,7 @@ export function PATCH(request: Request, { params }: { params: Promise<{ id: stri
         });
         return;
       }
-      await tx.task.updateMany({ where: { id: taskId, sessionId }, data: { status: "done", doneAt: now } });
+      await finishTask(tx, sessionId, taskId, now);
     });
     queueRemindersLater(sessionId);
     return { ok: true };

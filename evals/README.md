@@ -30,7 +30,7 @@ tools it picks and the dates the app works out. Try the format first with
 - `raat 12 baje` is midnight at the end of that day, so its date is the next day.
 - A weekday is the next one after today. "Agle" means that day in the next Monday-to-Sunday week.
 - "Friday se pehle" is Thursday; "Friday tak" is Friday. "Mahine ke end tak" is the last day of the month.
-- Repeating tasks are not supported. "Roz subah 10 baje" is one `create_task` for the next 10:00.
+- A repeating task is one `create_task`, due the first time it comes round: "roz subah 10 baje" is the next 10:00.
 - A doubtful time ("shayad 5 baje") makes the app ask. So does "usko phone karna hai" with no name, and
   "wo kal wala kaam ho gaya" when no task on the list matches.
 - A date or time that has clearly passed, or a vague one ("jaldi"), makes the app ask.

@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { TaskView } from "@/lib/runs/types";
 import { groupTasks } from "./tasks";
 
-const task = (id: string, due: string | null, status: TaskView["status"] = "pending"): TaskView => ({ id, title: id, status, due, remindAt: due && `${due.slice(0, 10)}T09:00` });
+const task = (id: string, due: string | null, status: TaskView["status"] = "pending"): TaskView => ({ id, title: id, status, due, remindAt: due && `${due.slice(0, 10)}T09:00`, repeat: null });
 const now = Date.parse("2026-12-31T22:00:00+05:30");
 const ids = (tasks: TaskView[]) => tasks.map((t) => t.id);
 

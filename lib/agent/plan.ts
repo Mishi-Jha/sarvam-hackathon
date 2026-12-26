@@ -15,6 +15,8 @@ export type PlanItem = {
   args: Record<string, unknown>;
   title: string;
   due: string | null;
+  /** How it repeats, such as "daily". */
+  repeat?: string | null;
   /** Changes the default reminder time. */
   deadline: boolean;
   taskId: string | null;
@@ -64,7 +66,7 @@ export function buildPlan(
 ): { plan: PlanItem[]; question: Question | null } {
   const say = phrases(language);
   const plan: PlanItem[] = [];
-  for (const { tool: name, args, due } of calls) {
+  for (const { tool: name, args, due, repeat } of calls) {
     const tool = registry.get(name)!;
     let target: OpenTask | null = null;
 
@@ -95,6 +97,8 @@ export function buildPlan(
 
     const title = String(payee?.name ?? target?.title ?? args.title ?? "Your tasks");
     if (due && !due.ok) {
+      // "Har hafte" with no day: today or tomorrow would not answer that.
+      if (args.repeats && due.reason === "vague") return { plan: [], question: { text: say.whichDay(title), options: [] } };
       return { plan: [], question: askWhen(due.reason, title, args.when as When, language) };
     }
     plan.push({
@@ -102,11 +106,12 @@ export function buildPlan(
       args,
       title,
       due: due?.due ?? null,
+      repeat: repeat || null,
       deadline: args.when ? isDeadline((args.when as When).phrase) : false,
       taskId: target?.id ?? null,
       requiresApproval: tool.requiresApproval,
       payee,
-      note: args.repeats ? "Repeating isn't supported, so this is saved once." : null,
+      note: args.repeats === "other" ? "I can repeat things daily, weekly or monthly. This one is saved once." : null,
     });
   }
   return { plan, question: null };

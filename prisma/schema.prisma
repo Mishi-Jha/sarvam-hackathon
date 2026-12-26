@@ -46,6 +46,10 @@ model Task {
   notified   String?
   /// When the user finished it, on their own clock.
   doneAt     DateTime?
+  /// How it repeats: "daily", "weekly:monday,friday" or "monthly:31". Null when it does not.
+  repeat     String?
+  /// The finished task that added this one.
+  repeatOf   String?    @unique @db.Uuid
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   messages   Message[]

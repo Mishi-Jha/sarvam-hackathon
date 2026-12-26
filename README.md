@@ -52,6 +52,12 @@ ignore it for an hour. "Done" and "In 1 hour" work from the notification itself.
 **See it in a minute:** add a task for tomorrow, turn on Demo mode in Settings, tap "Next reminder", then
 "+30 min" twice. Demo mode moves only your session's clock, and a bar shows it is on.
 
+## Things you do every day
+
+Say "roz subah paani peena hai", "har Monday gym" or "har mahine 5 tareekh ko rent". When you tick one off, the next one
+appears. Days you miss don't pile up, and "gym cancel kar do" ends it. The dates are worked out in code:
+[lib/dates/repeat.ts](lib/dates/repeat.ts).
+
 ## Snap a notice, get the deadlines
 
 Tap the camera and photograph a college notice, an assignment sheet or a bill, in Hindi or English.
@@ -175,9 +181,10 @@ The app runs on Vercel with a Neon Postgres database, both in Singapore, the clo
 - A UPI app may refuse a link that pays a personal UPI ID. The payment card has "Copy UPI ID" for that. On a
   computer the link usually opens nothing.
 - KaamAI cannot see your bank, so a payment is marked as paid only on your word.
-- Repeating tasks are saved once, and the plan says so.
+- Tasks repeat daily, weekly on days you name, or monthly. Anything else, such as every 2 days, is saved once and the plan
+  says so. A task you already have can't be made to repeat; add it again.
 - Clearing cookies loses the task list, because there are no accounts.
-- The model is not perfect. On the 20 test sentences, most runs miss none or one.
+- The model is not perfect. On the 20 test sentences, a run usually misses none to two, and the worst missed four.
 - Tested in Chrome, and without voice in Safari's engine. The mic and voice are not tested on an iPhone yet.
 - One photo at a time, and no PDFs yet. Tested on clean and slightly tilted sample pages, not on real handwriting or
   crumpled paper, so check the dates before you approve.

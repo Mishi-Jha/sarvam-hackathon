@@ -5,6 +5,8 @@ export type PlanItemView = {
   tool: string;
   title: string;
   due: string | null;
+  /** How it repeats, such as "daily". */
+  repeat: string | null;
   deadline: boolean;
   /** Set when this is a payment to the person in title. */
   payment: { upiId: string; amount: number; note: string | null } | null;
@@ -20,7 +22,7 @@ export type RunView =
   | { id: string; status: "needs_approval"; plan: PlanItemView[]; message: string | null; /** "Does this look right?" in the user's language. */ ask: string }
   | { id: string; status: "done"; reply: string; /** A small step that was just saved, to start right away. */ startTaskId?: string };
 
-export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null; remindAt: string | null };
+export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null; remindAt: string | null; repeat: string | null };
 
 /** A payment that still needs the user: not opened yet, or opened and not confirmed. */
 export type PaymentView = {

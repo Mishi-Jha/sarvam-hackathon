@@ -2,20 +2,21 @@
 
 import { useState } from "react";
 import { formatDue, formatTime } from "@/lib/dates/format";
+import { describeRepeat } from "@/lib/dates/repeat";
 import { reminderFor } from "@/lib/dates/reminder";
 import type { PlanItemView } from "@/lib/runs/types";
 import { formatRupees } from "@/lib/upi/upi";
 import { CheckIcon } from "./icons";
 
-type Edit = { index: number; include: boolean; title?: string; due?: string | null; text?: string };
+type Edit = { index: number; include: boolean; title?: string; due?: string | null; text?: string; repeat?: boolean };
 export type PlanDecision = { approved: false } | { approved: true; edits: Edit[] };
 type Props = { plan: PlanItemView[]; now: number; busy: boolean; onDecide: (decision: PlanDecision) => void };
-type Draft = { include: boolean; title: string; text: string; date: string; time: string };
+type Draft = { include: boolean; title: string; text: string; date: string; time: string; repeat: boolean };
 
 const dueOf = (d: Draft) => (d.date ? (d.time ? `${d.date}T${d.time}` : d.date) : null);
 
 /** One line saying what will happen, including when the reminder comes. */
-function summary(item: PlanItemView, due: string | null, now: number, afterMessage: boolean): string {
+function summary(item: PlanItemView, due: string | null, now: number, afterMessage: boolean, repeats: boolean): string {
   if (item.tool === "list_tasks") return "Show your list";
   if (item.draft) return "";
   if (item.payment) return item.payment.note ? `Note: ${item.payment.note}` : "";
@@ -23,9 +24,10 @@ function summary(item: PlanItemView, due: string | null, now: number, afterMessa
   if (item.tool === "set_reminder") return remindAt ? `${afterMessage ? "I'll check in" : "Reminder"}: ${formatDue(remindAt, now)}` : "";
   if (item.tool === "create_task") {
     if (!due) return "No date, so no reminder";
-    if (!remindAt || remindAt === due) return formatDue(due, now);
+    const start = repeats ? `${describeRepeat(item.repeat)}, from ${formatDue(due, now).replace(/^To/, "to")}` : formatDue(due, now);
+    if (!remindAt || remindAt === due) return start;
     const sameDay = remindAt.startsWith(due);
-    return `${formatDue(due, now)}, reminder ${sameDay ? formatTime(remindAt) : formatDue(remindAt, now)}`;
+    return `${start}, reminder ${sameDay ? formatTime(remindAt) : formatDue(remindAt, now)}`;
   }
   return [
     item.status === "done" && "Mark as done",
@@ -45,6 +47,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
       text: item.draft ?? "",
       date: item.due?.slice(0, 10) ?? "",
       time: item.due?.slice(11) ?? "",
+      repeat: item.repeat !== null,
     })),
   );
   const change = (index: number, patch: Partial<Draft>) =>
@@ -60,7 +63,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
       edits: drafts.map((d, index) => ({
         index,
         include: d.include,
-        ...(plan[index].tool === "create_task" && d.include ? { title: d.title.trim(), due: dueOf(d) } : {}),
+        ...(plan[index].tool === "create_task" && d.include ? { title: d.title.trim(), due: dueOf(d), ...(plan[index].repeat ? { repeat: d.repeat } : {}) } : {}),
         ...(plan[index].draft && d.include ? { text: d.text.trim() } : {}),
       })),
     });
@@ -103,12 +106,18 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
                       <input type="date" value={draft.date} onChange={(e) => change(i, { date: e.target.value })} aria-label="Date" className="field grow basis-36 bg-white" />
                       <input type="time" value={draft.time} disabled={!draft.date} onChange={(e) => change(i, { time: e.target.value })} aria-label="Time" className="field grow basis-32 bg-white disabled:opacity-50" />
                     </div>
+                    {item.repeat && (
+                      <label className="flex min-h-12 items-center gap-3 font-semibold">
+                        <input type="checkbox" checked={draft.repeat && draft.date !== ""} disabled={!draft.date} onChange={(e) => change(i, { repeat: e.target.checked })} className="size-6 accent-ink" />
+                        {describeRepeat(item.repeat)}
+                      </label>
+                    )}
                   </div>
                 ) : (
                   <>
                     <p className="font-semibold leading-snug [overflow-wrap:anywhere]">{item.payment ? `${formatRupees(item.payment.amount)} to ${item.title}` : draft.title}</p>
                     {item.payment && <p className="font-semibold [overflow-wrap:anywhere]">UPI ID: {item.payment.upiId}</p>}
-                    <p className="text-sm text-muted [overflow-wrap:anywhere]">{summary(item, item.tool === "create_task" ? dueOf(draft) : item.due, now, sending)}</p>
+                    <p className="text-sm text-muted [overflow-wrap:anywhere]">{summary(item, item.tool === "create_task" ? dueOf(draft) : item.due, now, sending, draft.repeat)}</p>
                   </>
                 )}
                 {item.note && <p className="mt-1 text-sm text-danger">{item.note}</p>}

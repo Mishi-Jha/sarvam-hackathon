@@ -3,6 +3,7 @@ import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { queueRemindersLater } from "@/lib/push/reminders";
 import { RunError } from "@/lib/runs/errors";
+import { finishTask, reopenTask } from "@/lib/tasks/finish";
 import { handle } from "@/lib/runs/http";
 import { currentSession } from "@/lib/session";
 
@@ -16,14 +17,16 @@ export function PATCH(request: Request, { params }: { params: Promise<{ id: stri
     const sessionId = await currentSession();
     if (!id.success || !sessionId) throw new RunError(404, "That task was not found.");
     const now = await sessionNow(sessionId);
-    const { count } = await db().task.updateMany({
-      where: { id: id.data, sessionId, status: action === "undo" ? "done" : "pending" },
-      data:
-        action === "snooze"
-          ? { remindAt: new Date(now.getTime() + SNOOZE_MS) }
-          : action === "done" ? { status: "done", doneAt: now } : { status: "pending", doneAt: null },
+    const changed = await db().$transaction(async (tx) => {
+      if (action === "done") return finishTask(tx, sessionId, id.data, now);
+      if (action === "undo") return reopenTask(tx, sessionId, id.data);
+      const { count } = await tx.task.updateMany({
+        where: { id: id.data, sessionId, status: "pending" },
+        data: { remindAt: new Date(now.getTime() + SNOOZE_MS) },
+      });
+      return count > 0;
     });
-    if (!count) throw new RunError(404, "That task was not found.");
+    if (!changed) throw new RunError(404, "That task was not found.");
     queueRemindersLater(sessionId);
     return { ok: true };
   });

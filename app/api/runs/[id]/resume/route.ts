@@ -12,6 +12,7 @@ const edit = z.strictObject({
   include: z.boolean(),
   title: z.string().trim().min(1).max(200).optional(),
   text: z.string().trim().min(1).max(MAX_MESSAGE).optional(),
+  repeat: z.boolean().optional(),
   due: z.string().refine(isDue).nullable().optional(),
 });
 const body = z.union([

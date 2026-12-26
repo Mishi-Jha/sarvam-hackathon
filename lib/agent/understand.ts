@@ -1,5 +1,6 @@
 import type { AssistantReply, ChatMessage, ChatTool, ToolCall } from "@/lib/sarvam/chat";
 import { resolveWhen, type Resolved } from "@/lib/dates/resolve";
+import { resolveRepeat, type SaidRepeat } from "@/lib/dates/repeat";
 import type { When } from "@/lib/dates/when";
 import type { Language } from "@/lib/language/detect";
 import { phrases } from "@/lib/language/phrases";
@@ -13,6 +14,8 @@ export type PlannedCall = {
   args: Record<string, unknown>;
   /** null when the user gave no time. */
   due: Resolved | null;
+  /** How it repeats, such as "daily". */
+  repeat?: string | null;
 };
 
 export type Understanding = {
@@ -42,6 +45,8 @@ function check(call: ToolCall, now: Date): Checked {
     return { ok: false, error: issues.join("; ") };
   }
   const args = parsed.data as Record<string, unknown>;
+  const repeating = resolveRepeat(args as SaidRepeat, now);
+  if (repeating) return { ok: true, call: { tool: tool.name, args, ...repeating } };
   const due = args.when
     ? resolveWhen(args.when as When, now, { allowPast: tool.allowPast })
     : null;
