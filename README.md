@@ -8,9 +8,9 @@ Built for the Sarvam Year-End Hackathon (track: Stop Procrastinating).
 - **Demo:** https://kaamai-app.vercel.app
 - **Video:** coming soon
 
-| Say it, check the plan | Ignore it, and the app goes grey | Get a smaller step | Pay with your approval |
-|---|---|---|---|
-| ![A plan with two tasks to approve](docs/screenshots/plan.png) | ![The grey app asking what is stopping you](docs/screenshots/ignored.png) | ![A 5 minute version of the ignored task](docs/screenshots/change.png) | ![A payment showing the payee, UPI ID and amount](docs/screenshots/payment.png) |
+| Say it, check the plan | Ignore it, and the app goes grey | Get a smaller step | Do it together | Pay with your approval |
+|---|---|---|---|---|
+| ![A plan with two tasks to approve](docs/screenshots/plan.png) | ![The grey app asking what is stopping you](docs/screenshots/ignored.png) | ![A 5 minute version of the ignored task](docs/screenshots/change.png) | ![A five minute session with Ishita](docs/screenshots/together.png) | ![A payment showing the payee, UPI ID and amount](docs/screenshots/payment.png) |
 
 ## The problem
 
@@ -35,6 +35,16 @@ Nothing changes until you approve. The original task stays on the list with a la
 the small step does not hide the real work. The timing and all five rules are in one file:
 [lib/escalation/rules.ts](lib/escalation/rules.ts).
 
+**It learns.** Each reason is saved. The third time you say "boring", Ishita points it out and suggests another
+time of day, based on when your reminders get ignored and when you finish things:
+[lib/escalation/pattern.ts](lib/escalation/pattern.ts).
+
+**It helps while you work.** "Let's do 5 minutes together" starts a short session on any task. Ishita starts with
+you, checks in by voice halfway, then asks how it went: [components/focus-screen.tsx](components/focus-screen.tsx).
+
+**It finds you when the app is closed.** Turn on notifications to get each reminder, plus one follow-up if you
+ignore it for an hour. "Done" and "In 1 hour" work from the notification itself.
+
 **See it in a minute:** add a task for tomorrow, turn on Demo mode in Settings, tap "Next reminder", then
 "+30 min" twice. Demo mode moves only your session's clock, and a bar shows it is on.
 
@@ -48,13 +58,18 @@ Say "Rahul ko 500 rupaye bhej do". KaamAI never moves money:
 3. KaamAI opens a `upi://pay` link in your UPI app, where you confirm with your PIN.
 4. KaamAI asks if the payment went through, and keeps asking until you answer. It never assumes success.
 
+## The message you're scared to send
+
+Say "darr lag raha hai, sir gussa ho jayenge" and Sarvam 105B drafts the message. You edit it, approve it and send
+it from WhatsApp or any other app. KaamAI never sends anything, and counts it as sent only when you say so.
+
 ## Where Sarvam is used
 
 | Product | Job | Code | Status |
-|---|---|---|---|
-| Sarvam 105B (`sarvam-105b`) | Splits messages into tasks, picks tools, and works out why a task is ignored | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Working |
+|---|---|---|---|---|
+| Sarvam 105B (`sarvam-105b`) | Splits messages into tasks, picks tools, and works out why a task is ignored, and drafts the message you're avoiding | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Working |
 | Saaras (`saaras:v4`, `codemix`) | Turns recordings into text, keeping English words in English | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
-| Bulbul (`bulbul:v4-flash`) | Speaks replies, reminders and the "what's stopping you?" question | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
+| Bulbul (`bulbul:v4-flash`) | Speaks replies, reminders, the "what's stopping you?" question and the 5-minute session | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 | Mayura (`mayura:v1`, `code-mixed`) | Turns the English reply into everyday Hindi when the user picks the Hindi voice | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 
 ## How understanding works
@@ -86,6 +101,8 @@ message -> understand -> clarify (pause: ask the user) -> back to understand
   for a deadline ("Friday tak").
 - [components/sky.tsx](components/sky.tsx) draws the header: the sky over India at this hour, with a sun or moon that
   listens, thinks, talks, worries about an ignored task and cheers when you finish one.
+- [lib/push/reminders.ts](lib/push/reminders.ts) queues each reminder in Vercel Queues with a delay, and checks the
+  task again before showing it, so a finished or moved task stays quiet. The push keys are made on first use.
 - The app's text is in English. You can speak Hindi, Hinglish or English, and choose in Settings whether replies
   are spoken in English or Hindi. Task titles stay in your own words.
 - Recordings are sent to Sarvam and not stored. The speech routes only read out saved replies, so nobody can
@@ -124,8 +141,12 @@ The app runs on Vercel with a Neon Postgres database, both in Singapore, the clo
 
 ## Limitations
 
-- Reminders show only while the app is open. A browser may block the reminder's voice until you have tapped
-  the page once, but the card always shows.
+- Notifications need your permission, and are tested in Chrome on a computer. iPhones allow them only after you add
+  KaamAI to the Home Screen, which is not tested yet. On a local copy they are sent only in demo mode, because the
+  queue runs on Vercel.
+- Ishita speaks only while the app is open. A browser may block her voice until you have tapped the page once.
+- Keep the screen on during a 5-minute session. The app asks the phone to do that, but if it locks, the halfway
+  check-in is silent.
 - While the app is grey, what you say is taken as the answer about that task. Tap "Done" or "In 1 hour" to
   get back to adding tasks.
 - A UPI app may refuse a link that pays a personal UPI ID. The payment card has "Copy UPI ID" for that. On a
