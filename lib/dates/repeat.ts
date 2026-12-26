@@ -1,5 +1,5 @@
 import { istNow } from "./format";
-import { resolveWhen, type Resolved } from "./resolve";
+import { resolveWhen, withClock, type Resolved } from "./resolve";
 import { WEEKDAYS, type When } from "./when";
 
 /** How a task repeats, stored as text: "daily", "weekly:monday,friday" or "monthly:31". */
@@ -52,8 +52,9 @@ export const nextAfter = (repeat: Repeat, due: string, now: Date) =>
 export type SaidRepeat = { repeats?: "daily" | "weekly" | "monthly" | "other"; repeat_on?: readonly (typeof WEEKDAYS)[number][]; when?: When };
 
 /** Turns "roz subah" or "har Monday" into a rule and its first date. A null rule is a pattern the app can't repeat. */
-export function resolveRepeat({ repeats, repeat_on, when }: SaidRepeat, now: Date): { repeat: string; due: Resolved } | null {
+export function resolveRepeat({ repeats, repeat_on, when: heard }: SaidRepeat, now: Date): { repeat: string; due: Resolved } | null {
   if (!repeats || repeats === "other") return null;
+  const when = heard && withClock(heard);
   const today = istNow(now.getTime()).slice(0, 10);
   if (when?.unsure) return { repeat: "", due: { ok: false, reason: "unsure" } };
   // Only the clock time matters here. The day comes from the rule.
@@ -72,7 +73,7 @@ export function resolveRepeat({ repeats, repeat_on, when }: SaidRepeat, now: Dat
   // "Kal se roz" starts tomorrow. Any other day already is the rule.
   const starts = repeats === "daily" && when && ["kal", "parso", "tomorrow", "in_days", "month_day", ...WEEKDAYS].includes(when.day);
   const start = starts ? resolveWhen({ phrase: when.phrase, day: when.day, days: when.days, day_of_month: when.day_of_month, month: when.month, next_week: when.next_week, direction: "future" }, now) : null;
-  return { repeat: repeatText(rule), due: { ok: true, due: firstOn(rule, start?.ok ? start.due : today, time, now) } };
+  return { repeat: repeatText(rule), due: { ok: true, due: firstOn(rule, start?.ok ? start.due.slice(0, 10) : today, time, now) } };
 }
 
 const SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

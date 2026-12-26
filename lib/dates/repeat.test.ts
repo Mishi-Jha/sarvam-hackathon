@@ -13,6 +13,7 @@ describe("resolveRepeat", () => {
   it.each<[string, SaidRepeat, string[]]>([
     ["roz subah, already past 9", { repeats: "daily", when: { phrase: "roz subah", day: "none", part: "subah" } }, ["daily", "2026-12-27T09:00"]],
     ["roz raat 9 baje", { repeats: "daily", when: { phrase: "roz raat 9 baje", day: "none", part: "raat", hour: 9 } }, ["daily", "2026-12-26T21:00"]],
+    ["the model forgot the hour", { repeats: "daily", when: { phrase: "subah 7 baje", day: "none" } }, ["daily", "2026-12-27T07:00"]],
     ["roz, no time", { repeats: "daily" }, ["daily", "2026-12-26"]],
     ["roz with a vague day", { repeats: "daily", when: { phrase: "roz", day: "other" } }, ["daily", "2026-12-26"]],
     ["kal se roz 7 baje", { repeats: "daily", when: { phrase: "kal se 7 baje subah", day: "kal", part: "subah", hour: 7 } }, ["daily", "2026-12-27T07:00"]],

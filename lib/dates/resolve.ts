@@ -100,9 +100,38 @@ function targetDay(when: When, today: number, year: number, month: number): numb
   }
 }
 
+const PART_WORDS: [NonNullable<When["part"]>, RegExp][] = [
+  ["subah", /\b(subah|subh|savere|morning)\b|सुबह|सवेरे/i],
+  ["dopahar", /\b(dopahar|afternoon)\b|दोपहर/i],
+  ["shaam", /\b(shaam|sham|evening)\b|शाम/i],
+  ["raat", /\b(raat|night|tonight)\b|रात/i],
+];
+const CLOCK = /(sawa|saadhe|sadhe|paune|सवा|साढ़े|साढ़े|पौने)?\s*\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:(am|pm)\b|baje|bje|बजे|o'?clock)/gi;
+const QUARTERS: [RegExp, number][] = [[/^(sawa|सवा)$/i, 15], [/^(saa?dhe|साढ़े|साढ़े)$/i, 30], [/^(paune|पौने)$/i, -15]];
+
+/** The model sometimes copies "subah 7 baje" but leaves the hour out. Reads it from the user's words instead. */
+export function withClock(when: When): When {
+  const parts = PART_WORDS.filter(([, words]) => words.test(when.phrase));
+  const part = when.part ?? (parts.length === 1 && !when.meridiem ? parts[0][0] : undefined);
+  const said = [...when.phrase.matchAll(CLOCK)];
+  // With two times in one phrase, only the user can say which one counts.
+  if (when.day === "in_minutes" || when.hour !== undefined || said.length !== 1) return { ...when, part };
+  const [, quarter, hour, minute, meridiem] = said[0];
+  if (Number(hour) > 23 || Number(minute ?? 0) > 59) return { ...when, part };
+  const shift = QUARTERS.find(([word]) => word.test(quarter ?? ""))?.[1] ?? Number(minute ?? 0);
+  return {
+    ...when,
+    part,
+    hour: shift < 0 ? (Number(hour) + 11) % 12 || 12 : Number(hour),
+    minute: shift < 0 ? 60 + shift : shift,
+    meridiem: (meridiem?.toLowerCase() as When["meridiem"]) ?? when.meridiem,
+  };
+}
+
 const SAID_TODAY = /\b(aaj|aj|today|tonight|abhi)\b|आज|अभी/i;
 
-export function resolveWhen(said: When, now: Date, { allowPast = false } = {}): Resolved {
+export function resolveWhen(heard: When, now: Date, { allowPast = false } = {}): Resolved {
+  const said = withClock(heard);
   // The model sometimes adds "today" to a bare "subah 7 baje". Trust the user's words instead.
   const when: When =
     said.day === "today" && !SAID_TODAY.test(said.phrase) && (said.part || said.hour !== undefined)

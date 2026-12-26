@@ -36,7 +36,7 @@ export function pageDue(task: PageTask, now: Date): { due: string | null; note: 
     const weekday = WEEKDAYS.find((w) => w === task.weekday?.toLowerCase());
     const found = weekday && resolveWhen({ phrase: task.date_text ?? weekday, day: weekday }, now);
     if (found && found.ok) {
-      day = found.due;
+      day = found.due.slice(0, 10);
       note = `${printed ?? "The page gives only a weekday."} Check the date.`;
     }
   }
