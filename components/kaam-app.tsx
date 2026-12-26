@@ -232,10 +232,13 @@ export function KaamApp() {
   async function startTogether(taskId: string) {
     voice.unlock();
     close();
+    setBusy("thinking");
     try {
       setFocus((await api<{ focus: FocusView }>("/api/focus", json("POST", { taskId }))).focus);
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setBusy(null);
     }
   }
 
