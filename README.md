@@ -54,7 +54,8 @@ you, checks in by voice halfway, then asks how it went: [components/focus-screen
 **It finds you when the app is closed.** Turn on notifications to get each reminder, plus one follow-up if you
 ignore it for an hour. "Done" and "In 1 hour" work from the notification itself.
 
-**See it in a minute:** add a task for tomorrow, turn on Demo mode in Settings, tap "Next reminder", then
+**See it in a minute:** tap "See how it works" on an empty Today page. It is the real app with a sample task and a guide on
+top, and it cleans up after itself: [lib/tour/service.ts](lib/tour/service.ts). To do it by hand, add a task for tomorrow, turn on Demo mode in Settings, tap "Next reminder", then
 "+30 min" twice. Demo mode moves only your session's clock, and a bar shows it is on.
 
 ## Things you do every day

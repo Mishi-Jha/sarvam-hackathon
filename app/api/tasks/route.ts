@@ -11,8 +11,8 @@ const DAY_MS = 24 * 60 * 60_000;
 /** Pending tasks, plus anything finished in the last day, payments and messages that still need the user, and the demo clock. */
 export async function GET() {
   const sessionId = await currentSession();
-  if (!sessionId) return Response.json({ tasks: [], payments: [], messages: [], focus: null, demoMinutes: null } satisfies TaskList);
-  const session = await db().session.findUniqueOrThrow({ where: { id: sessionId }, select: { demoMinutes: true } });
+  if (!sessionId) return Response.json({ tasks: [], payments: [], messages: [], focus: null, demoMinutes: null, tourTaskId: null } satisfies TaskList);
+  const session = await db().session.findUniqueOrThrow({ where: { id: sessionId }, select: { demoMinutes: true, tourTaskId: true } });
   const tasks = await db().task.findMany({
     where: {
       sessionId,
@@ -47,6 +47,7 @@ export async function GET() {
       link: upiLink(p),
     })),
     demoMinutes: session.demoMinutes,
+    tourTaskId: session.tourTaskId,
     tasks: tasks.map((t): TaskView => ({
       id: t.id,
       title: t.title,

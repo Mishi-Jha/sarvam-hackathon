@@ -23,6 +23,8 @@ import { Settings } from "./settings";
 import { Face, type Mood } from "./face";
 import { Sky, skyPart } from "./sky";
 import { groupTasks, ReminderCard, TaskGroup } from "./tasks";
+import { tourStep } from "@/lib/tour/step";
+import { TourBar } from "./tour-bar";
 import { setDemoClock, useNow } from "./use-now";
 import { usePush } from "./use-push";
 import { useRecorder, useVoice } from "./use-voice";
@@ -34,7 +36,7 @@ const EXAMPLE_COLOURS = ["bg-peach", "bg-lilac", "bg-aqua"];
 const COMING_UP = 3;
 const CELEBRATE_MS = 2600;
 const PHOTO_KEY = "kaamai-photo-ok";
-const BUSY = { listening: "Writing that down…", thinking: "Thinking…", reading: "Reading your page…" };
+const BUSY = { listening: "Writing that down…", thinking: "Thinking…", reading: "Reading your page…", tour: "One second…" };
 
 /** App times are IST text such as 2026-12-26T09:00. */
 const ignoredLevel = (task: TaskView, now: number): Level =>
@@ -59,6 +61,7 @@ export function KaamApp() {
   const [recap, setRecap] = useState<RecapView | null>(null);
   const [recapFailed, setRecapFailed] = useState(false);
   const [demo, setDemo] = useState(false);
+  const [tourTaskId, setTourTaskId] = useState<string | null>(null);
   const [tasksFailed, setTasksFailed] = useState(false);
   const [run, setRun] = useState<RunView | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -85,6 +88,7 @@ export function KaamApp() {
       setMessages(list.messages);
       setFocus(list.focus);
       setDemo(list.demoMinutes !== null);
+      setTourTaskId(list.tourTaskId);
       setDemoClock(list.demoMinutes ?? 0);
       setTasksFailed(false);
     } catch {
@@ -347,6 +351,23 @@ export function KaamApp() {
     demoQueue.current = sent;
   }
 
+  async function changeTour(action: "start" | "end") {
+    voice.unlock();
+    close();
+    setBusy("tour");
+    try {
+      await api("/api/tour", json("POST", { action }));
+      // The same sample may be spoken again on a second tour.
+      spoken.current.clear();
+      await loadTasks();
+      setTab("today");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   function openTab(next: Tab) {
     // My Week has no conversation, so an open one would cover it.
     if (next === "week") close();
@@ -382,6 +403,18 @@ export function KaamApp() {
   const onStart = (id: string) => void startTogether(id);
   // The open conversation takes over from the card's own question.
   const talking = busy !== null || run?.status === "needs_answer" || deciding;
+  const sample = tourTaskId ? tasks?.find((t) => t.id === tourTaskId) : undefined;
+  const step = tourStep(sample, sample ? ignoredLevel(sample, now) : "none");
+  function nextTourStep() {
+    if (step === "over") return void changeTour("end");
+    if (tab !== "today") setTab("today");
+    if (step === "planned") changeDemo("next");
+    if (step === "due") {
+      changeDemo("skip");
+      changeDemo("skip");
+    }
+    if (step === "stuck") void say("darr lag raha hai, sir gussa ho jayenge", true);
+  }
   const reminders = [...due].sort((a, b) => Number(b === stuck) - Number(a === stuck)).map((t) => (
     <ReminderCard
       key={t.id}
@@ -408,6 +441,16 @@ export function KaamApp() {
       <p>Your tasks are safe. Check your internet and try again.</p>
       <button onClick={() => void loadTasks()} className="btn mt-3 w-full">
         Load again
+      </button>
+    </section>
+  );
+  const tourOffer = !tourTaskId && tasks !== null && !tasks.some((t) => t.status === "pending") && (
+    <section className="card bg-lilac p-5">
+      <h2 className="text-xl font-extrabold">New here?</h2>
+      <p>Watch what happens when you ignore a task. It takes a minute and leaves nothing on your list.</p>
+      <button onClick={() => void changeTour("start")} disabled={busy !== null || deciding} className="btn btn-main mt-3 min-h-13 w-full">
+        <PlayIcon className="size-5" />
+        See how it works
       </button>
     </section>
   );
@@ -444,7 +487,17 @@ export function KaamApp() {
   return (
     <div data-grey={stuck !== undefined} className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-canvas">
       {celebrating && <Petals key={finished} />}
-      {demo && <DemoBar now={now} onChange={(a) => changeDemo(a)} />}
+      {tourTaskId ? (
+        <TourBar
+          step={step}
+          answering={busy === "thinking" ? "thinking" : deciding ? "plan" : step === "over" && fresh.length ? "message" : null}
+          busy={busy !== null}
+          onNext={nextTourStep}
+          onEnd={() => void changeTour("end")}
+        />
+      ) : (
+        demo && <DemoBar now={now} onChange={(a) => changeDemo(a)} />
+      )}
       <div key={tab} className="flex-1 overflow-y-auto overscroll-contain">
         {tab === "today" && (
           <>
@@ -457,8 +510,8 @@ export function KaamApp() {
               {retry}
               {reminders}
               {unsettled}
-              {!stuck && now > 0 && tasks !== null && tasks.length > 0 && <RecapNudge now={now} onOpen={() => { openTab("week"); hearRecap(); }} />}
-              {!stuck && tasks?.some((t) => t.status === "pending" && t.remindAt) && <PushNudge push={push} />}
+              {!stuck && !tourTaskId && now > 0 && tasks !== null && tasks.length > 0 && <RecapNudge now={now} onOpen={() => { openTab("week"); hearRecap(); }} />}
+              {!stuck && !tourTaskId && tasks?.some((t) => t.status === "pending" && t.remindAt) && <PushNudge push={push} />}
               <TaskGroup name="To do today" tasks={waiting(groups.today)} now={now} onAction={onAction} onStart={onStart} />
               <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} now={now} onAction={onAction} onStart={onStart} />
               {upcoming.length + groups.undated.length > Math.min(upcoming.length, COMING_UP) && (
@@ -466,6 +519,7 @@ export function KaamApp() {
                   See all tasks
                 </button>
               )}
+              {tourOffer}
               {empty}
             </main>
           </>
@@ -502,7 +556,7 @@ export function KaamApp() {
           <>
             <Sky {...sky} title="Settings" />
             <main className={page}>
-              <Settings voice={voice} push={push} demo={demo} onDemo={() => changeDemo(demo ? "off" : "on")} />
+              <Settings voice={voice} push={push} demo={demo} onDemo={() => (tourTaskId ? void changeTour("end") : changeDemo(demo ? "off" : "on"))} />
             </main>
           </>
         )}

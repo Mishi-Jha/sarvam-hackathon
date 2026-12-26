@@ -13,6 +13,8 @@ model Session {
   createdAt   DateTime    @default(now())
   /// Demo mode: how far this session's clock is ahead. Null when demo mode is off.
   demoMinutes Int?
+  /// The sample task, while the user is in the "See how it works" tour.
+  tourTaskId  String?     @db.Uuid
   tasks       Task[]
   runs        AgentRun[]
   voice       VoiceCall[]
