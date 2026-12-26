@@ -57,9 +57,13 @@ export function KaamApp() {
   const [busy, setBusy] = useState<"listening" | "thinking" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Lists can arrive out of order. Only the newest request may change the screen.
+  const latest = useRef(0);
   const loadTasks = useCallback(async () => {
+    const mine = ++latest.current;
     try {
       const list = await api<TaskList>("/api/tasks", { cache: "no-store" });
+      if (mine !== latest.current) return;
       setTasks(list.tasks);
       setPayments(list.payments);
       setMessages(list.messages);
@@ -68,7 +72,7 @@ export function KaamApp() {
       setDemoClock(list.demoMinutes ?? 0);
       setTasksFailed(false);
     } catch {
-      setTasksFailed(true);
+      if (mine === latest.current) setTasksFailed(true);
     }
   }, []);
 
@@ -108,6 +112,9 @@ export function KaamApp() {
   const stuck = due
     .filter((t) => ignoredLevel(t, now) === "grey")
     .sort((a, b) => a.remindAt!.localeCompare(b.remindAt!))[0];
+
+  // Only Today shows the question, so on other tabs the user can still add a task.
+  const asking = tab === "today" ? stuck : undefined;
 
   // Each reminder is spoken once, then once more as a question when the app goes grey. Never twice, and
   // never over the user's own recording or a conversation.
@@ -149,7 +156,7 @@ export function KaamApp() {
     setText("");
     const ok = await (run?.status === "needs_answer"
       ? send(`/api/runs/${run.id}/resume`, { type: "answer", text: input }, aloud)
-      : send(stuck ? `/api/tasks/${stuck.id}/blocker` : "/api/runs", { input }, aloud));
+      : send(asking ? `/api/tasks/${asking.id}/blocker` : "/api/runs", { input }, aloud));
     if (!ok) setText(input);
   }
 
@@ -268,6 +275,12 @@ export function KaamApp() {
     }
   }
 
+  function openTab(next: Tab) {
+    setTab(next);
+    // The list may have changed in another window or from a notification.
+    if (next !== "settings") void loadTasks();
+  }
+
   function close() {
     voice.stop();
     setRun(null);
@@ -363,7 +376,7 @@ export function KaamApp() {
               <TaskGroup name="To do today" tasks={waiting(groups.today)} now={now} onAction={onAction} onStart={onStart} />
               <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} now={now} onAction={onAction} onStart={onStart} />
               {upcoming.length + groups.undated.length > Math.min(upcoming.length, COMING_UP) && (
-                <button onClick={() => setTab("tasks")} className="btn w-full">
+                <button onClick={() => openTab("tasks")} className="btn w-full">
                   See all tasks
                 </button>
               )}
@@ -376,11 +389,16 @@ export function KaamApp() {
             <Sky {...sky} title="All tasks" />
             <main className={`${page} gap-7`}>
               {retry}
-              {reminders}
-              {unsettled}
-              <TaskGroup name="Today" tasks={waiting(groups.today)} now={now} onAction={onAction} onStart={onStart} />
-              <TaskGroup name="Coming up" tasks={upcoming} now={now} onAction={onAction} onStart={onStart} />
-              <TaskGroup name="No date" tasks={waiting(groups.undated)} now={now} onAction={onAction} onStart={onStart} />
+              {/* Every task stays in this list, also one whose reminder is showing on Today. */}
+              {due.length + unsettled.length > 0 && (
+                <button onClick={() => openTab("today")} className="btn w-full bg-pink">
+                  {due.length + unsettled.length} waiting for you on Today
+                </button>
+              )}
+              <TaskGroup name="Today" tasks={groups.today} now={now} onAction={onAction} onStart={onStart} />
+              <TaskGroup name="Tomorrow" tasks={groups.tomorrow} now={now} onAction={onAction} onStart={onStart} />
+              <TaskGroup name="Later" tasks={groups.later} now={now} onAction={onAction} onStart={onStart} />
+              <TaskGroup name="No date" tasks={groups.undated} now={now} onAction={onAction} onStart={onStart} />
               <TaskGroup name="Done in the last day" tasks={groups.done} now={now} onAction={onAction} onStart={onStart} />
               {empty}
             </main>
@@ -456,7 +474,7 @@ export function KaamApp() {
           {tab !== "settings" && (
             <Dock
               text={text}
-              placeholder={run?.status === "needs_answer" ? "Your answer" : stuck ? "Tell me why" : "Speak or type a task"}
+              placeholder={run?.status === "needs_answer" ? "Your answer" : asking ? "Tell me why" : "Speak or type a task"}
               busy={busy !== null}
               analyser={recorder.analyser}
               onText={setText}
@@ -466,7 +484,7 @@ export function KaamApp() {
               onCancelRecording={recorder.cancel}
             />
           )}
-          {!recorder.recording && <NavBar tab={tab} onTab={setTab} />}
+          {!recorder.recording && <NavBar tab={tab} onTab={openTab} />}
         </div>
       )}
     </div>

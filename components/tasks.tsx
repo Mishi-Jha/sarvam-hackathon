@@ -4,6 +4,8 @@ import { QUICK_ANSWERS } from "@/lib/escalation/rules";
 import type { TaskAction, TaskView } from "@/lib/runs/types";
 import { CheckIcon, PlayIcon } from "./icons";
 
+const DAY_MS = 24 * 60 * 60_000;
+
 type OnStart = (id: string) => void;
 type OnAction = (id: string, action: TaskAction) => void;
 
@@ -101,10 +103,14 @@ export function TaskGroup({ name, tasks, now, onAction, onStart }: { name: strin
 export function groupTasks(tasks: TaskView[], now: number) {
   const today = istNow(now).slice(0, 10);
   const pending = tasks.filter((t) => t.status === "pending");
+  const tomorrow = istNow(now + DAY_MS).slice(0, 10);
   const day = (t: TaskView) => t.due?.slice(0, 10);
+  const upcoming = pending.filter((t) => t.due && day(t)! > today);
   return {
     today: pending.filter((t) => t.due && day(t)! <= today),
-    upcoming: pending.filter((t) => t.due && day(t)! > today),
+    upcoming,
+    tomorrow: upcoming.filter((t) => day(t) === tomorrow),
+    later: upcoming.filter((t) => day(t)! > tomorrow),
     undated: pending.filter((t) => !t.due),
     done: tasks.filter((t) => t.status === "done"),
   };
