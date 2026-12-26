@@ -7,10 +7,11 @@ const anek = Anek_Devanagari({ variable: "--font-anek", subsets: ["latin", "deva
 
 export const metadata: Metadata = {
   title: "KaamAI",
+  appleWebApp: { title: "KaamAI", statusBarStyle: "default" },
   description: "Say it in Hindi, Hinglish or English, approve the plan, get it done.",
 };
 
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

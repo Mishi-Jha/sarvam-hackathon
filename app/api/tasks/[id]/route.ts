@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
+import { queueRemindersLater } from "@/lib/push/reminders";
 import { RunError } from "@/lib/runs/errors";
 import { handle } from "@/lib/runs/http";
 import { currentSession } from "@/lib/session";
@@ -23,6 +24,7 @@ export function PATCH(request: Request, { params }: { params: Promise<{ id: stri
           : action === "done" ? { status: "done", doneAt: now } : { status: "pending", doneAt: null },
     });
     if (!count) throw new RunError(404, "That task was not found.");
+    queueRemindersLater(sessionId);
     return { ok: true };
   });
 }

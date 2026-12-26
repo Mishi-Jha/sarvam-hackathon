@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { finishFocus } from "@/lib/focus/service";
+import { queueRemindersLater } from "@/lib/push/reminders";
 import { RunError } from "@/lib/runs/errors";
 import { handle } from "@/lib/runs/http";
 import { currentSession } from "@/lib/session";
@@ -11,6 +12,8 @@ export function PATCH(request: Request, { params }: { params: Promise<{ id: stri
     const id = z.uuid().safeParse((await params).id);
     const sessionId = await currentSession();
     if (!id.success || !sessionId) throw new RunError(404, "That session was not found.");
-    return { focus: await finishFocus(sessionId, id.data, action) };
+    const focus = await finishFocus(sessionId, id.data, action);
+    queueRemindersLater(sessionId);
+    return { focus };
   });
 }

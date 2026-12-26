@@ -1,4 +1,5 @@
 import { Contacts } from "./contacts";
+import type { PushState, usePush } from "./use-push";
 import type { useVoice, VoiceLanguage } from "./use-voice";
 
 const LANGUAGES: { id: VoiceLanguage; label: string; sample: string }[] = [
@@ -6,9 +7,9 @@ const LANGUAGES: { id: VoiceLanguage; label: string; sample: string }[] = [
   { id: "hi", label: "Hindi", sample: "Hi, मैं इशिता हूँ। चलो, काम निपटाते हैं।" },
 ];
 
-function Switch(props: { label: string; detail: string; on: boolean; onToggle: () => void }) {
+function Switch(props: { label: string; detail: string; on: boolean; disabled?: boolean; onToggle: () => void }) {
   return (
-    <button role="switch" aria-checked={props.on} onClick={props.onToggle} className="card flex w-full items-center p-5 justify-between gap-4 text-left">
+    <button role="switch" aria-checked={props.on} disabled={props.disabled} onClick={props.onToggle} className="card flex w-full items-center p-5 justify-between gap-4 text-left disabled:cursor-default">
       <span>
         <span className="block text-lg font-bold">{props.label}</span>
         <span className="block text-[0.9375rem] leading-snug text-muted">{props.detail}</span>
@@ -20,11 +21,28 @@ function Switch(props: { label: string; detail: string; on: boolean; onToggle: (
   );
 }
 
-type Props = { voice: ReturnType<typeof useVoice>; demo: boolean; onDemo: () => void };
+type Props = { voice: ReturnType<typeof useVoice>; push: ReturnType<typeof usePush>; demo: boolean; onDemo: () => void };
 
-export function Settings({ voice, demo, onDemo }: Props) {
+const PUSH_DETAIL: Record<PushState, string> = {
+  loading: "Checking this browser…",
+  unsupported: "This browser can't show notifications. Chrome on Android can.",
+  install: "On an iPhone, tap Share, then Add to Home Screen. Open KaamAI from there and come back here. Your list may start empty there.",
+  blocked: "Notifications are blocked. Allow them for this site in your browser's settings, then load this page again.",
+  off: "Get reminders even when KaamAI is closed.",
+  on: "Reminders reach you even when KaamAI is closed.",
+};
+
+export function Settings({ voice, push, demo, onDemo }: Props) {
   return (
     <div className="flex flex-col gap-4">
+      <Switch
+        label="Notifications"
+        detail={push.error ?? PUSH_DETAIL[push.state]}
+        on={push.state === "on"}
+        disabled={push.busy || (push.state !== "on" && push.state !== "off")}
+        onToggle={() => void (push.state === "on" ? push.turnOff() : push.turnOn())}
+      />
+
       <Switch
         label="Spoken replies"
         detail="Ishita answers when you speak, and reads reminders aloud."

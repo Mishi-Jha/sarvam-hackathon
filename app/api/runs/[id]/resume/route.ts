@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isDue } from "@/lib/dates/due";
+import { queueRemindersLater } from "@/lib/push/reminders";
 import { handle } from "@/lib/runs/http";
 import { RunError } from "@/lib/runs/errors";
 import { resumeRun } from "@/lib/runs/service";
@@ -26,6 +27,8 @@ export function POST(request: Request, { params }: { params: Promise<{ id: strin
     const id = z.uuid().safeParse((await params).id);
     const sessionId = await currentSession();
     if (!id.success || !sessionId) throw new RunError(404, "That plan was not found.");
-    return resumeRun(sessionId, id.data, resume);
+    const run = await resumeRun(sessionId, id.data, resume);
+    queueRemindersLater(sessionId);
+    return run;
   });
 }

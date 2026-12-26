@@ -1,5 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run db:setup && npm run build",
-  "regions": ["sin1"]
+  "regions": [
+    "sin1"
+  ],
+  "functions": {
+    "app/api/queues/reminders/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "reminders",
+          "maxDeliveries": 6
+        }
+      ]
+    }
+  }
 }

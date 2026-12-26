@@ -14,11 +14,13 @@ import { Petals } from "./petals";
 import { MessageCard } from "./message-card";
 import { PaymentCard } from "./payment-card";
 import { PlanCard, type PlanDecision } from "./plan-card";
+import { PushNudge } from "./push-nudge";
 import { Settings } from "./settings";
 import { Face, type Mood } from "./face";
 import { Sky, skyPart } from "./sky";
 import { groupTasks, ReminderCard, TaskGroup } from "./tasks";
 import { setDemoClock, useNow } from "./use-now";
+import { usePush } from "./use-push";
 import { useRecorder, useVoice } from "./use-voice";
 
 // One of each language, because the user can speak any of them.
@@ -74,6 +76,17 @@ export function KaamApp() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the fetch resolves
     void loadTasks();
   }, [loadTasks]);
+
+  // Tasks may have changed from a notification or another tab.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") void loadTasks();
+    };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, [loadTasks]);
+  const refreshTasks = useCallback(() => void loadTasks(), [loadTasks]);
+  const push = usePush(refreshTasks);
 
   const recorder = useRecorder();
 
@@ -343,6 +356,7 @@ export function KaamApp() {
               {retry}
               {reminders}
               {unsettled}
+              {!stuck && tasks?.some((t) => t.status === "pending" && t.remindAt) && <PushNudge push={push} />}
               <TaskGroup name="To do today" tasks={waiting(groups.today)} now={now} onAction={onAction} onStart={onStart} />
               <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} now={now} onAction={onAction} onStart={onStart} />
               {upcoming.length + groups.undated.length > Math.min(upcoming.length, COMING_UP) && (
@@ -373,7 +387,7 @@ export function KaamApp() {
           <>
             <Sky {...sky} title="Settings" />
             <main className={page}>
-              <Settings voice={voice} demo={demo} onDemo={() => void changeDemo(demo ? "off" : "on")} />
+              <Settings voice={voice} push={push} demo={demo} onDemo={() => void changeDemo(demo ? "off" : "on")} />
             </main>
           </>
         )}

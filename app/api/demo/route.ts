@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
+import { deliverDueLater } from "@/lib/push/reminders";
 import { RunError } from "@/lib/runs/errors";
 import { handle } from "@/lib/runs/http";
 import { ensureSession } from "@/lib/session";
@@ -8,7 +9,7 @@ import { ensureSession } from "@/lib/session";
 const body = z.strictObject({ action: z.enum(["on", "off", "skip", "next"]) });
 const SKIP_MINUTES = 30;
 
-/** Demo mode moves only this session's clock. Nothing else in the app behaves differently. */
+/** Demo mode moves only this session's clock. Reminders that become due are also sent as notifications. */
 export function PATCH(request: Request) {
   return handle(request, body, async ({ action }) => {
     const id = await ensureSession();
@@ -32,6 +33,7 @@ export function PATCH(request: Request) {
       data: { demoMinutes: { increment: minutes } },
     });
     if (!count) throw new RunError(409, "Turn on demo mode first.");
+    deliverDueLater(id);
     return { ok: true };
   });
 }

@@ -20,6 +20,7 @@ model Session {
   payments    Payment[]
   messages    Message[]
   focus       FocusSession[]
+  push        PushSubscription[]
 }
 
 enum TaskStatus {
@@ -39,6 +40,10 @@ model Task {
   dueHasTime Boolean    @default(false)
   /// The reminder shows from this moment until the user acts on the task.
   remindAt   DateTime?
+  /// The reminder time that a notification was last queued for.
+  queuedFor  DateTime?
+  /// The last notification shown, as "due" or "stuck" and the reminder time, so none is shown twice.
+  notified   String?
   /// When the user finished it, on their own clock.
   doneAt     DateTime?
   createdAt  DateTime   @default(now())
@@ -190,4 +195,24 @@ model FocusSession {
   createdAt DateTime @default(now())
 
   @@index([sessionId, createdAt])
+}
+
+/// One browser that the user turned notifications on in.
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  sessionId String   @db.Uuid
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+}
+
+/// The app's own key pair for push notifications. A single row, made on first use.
+model PushKeys {
+  id         Int    @id @default(1)
+  publicKey  String
+  privateKey String
 }
