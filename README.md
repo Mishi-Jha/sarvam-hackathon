@@ -8,9 +8,9 @@ Built for the Sarvam Year-End Hackathon (track: Stop Procrastinating).
 - **Demo:** https://kaamai-app.vercel.app
 - **Video:** coming soon
 
-| Say it, check the plan | Ignore it, and the app goes grey | Get a smaller step | Do it together | Pay with your approval |
-|---|---|---|---|---|
-| ![A plan with two tasks to approve](docs/screenshots/plan.png) | ![The grey app asking what is stopping you](docs/screenshots/ignored.png) | ![A 5 minute version of the ignored task](docs/screenshots/change.png) | ![A five minute session with Ishita](docs/screenshots/together.png) | ![A payment showing the payee, UPI ID and amount](docs/screenshots/payment.png) |
+| Say it, check the plan | Or snap a notice | Ignore it, and the app goes grey | Get a smaller step | Do it together | Pay with your approval |
+|---|---|---|---|---|---|
+| ![A plan with two tasks to approve](docs/screenshots/plan.png) | ![Three tasks with dates read from a photo of a college notice](docs/screenshots/photo.png) | ![The grey app asking what is stopping you](docs/screenshots/ignored.png) | ![A 5 minute version of the ignored task](docs/screenshots/change.png) | ![A five minute session with Ishita](docs/screenshots/together.png) | ![A payment showing the payee, UPI ID and amount](docs/screenshots/payment.png) |
 
 ## The problem
 
@@ -48,6 +48,18 @@ ignore it for an hour. "Done" and "In 1 hour" work from the notification itself.
 **See it in a minute:** add a task for tomorrow, turn on Demo mode in Settings, tap "Next reminder", then
 "+30 min" twice. Demo mode moves only your session's clock, and a bar shows it is on.
 
+## Snap a notice, get the deadlines
+
+Tap the camera and photograph a college notice, an assignment sheet or a bill, in Hindi or English.
+
+1. Sarvam Vision reads the page through Document AI's Extract, and fills in what you have to do, the amount and the
+   date exactly as printed: [lib/photo/page.ts](lib/photo/page.ts).
+2. [lib/photo/plan.ts](lib/photo/plan.ts) works out the date in code. A deadline that has passed is left without a date,
+   and a page that says only "Monday" gets a note asking you to check it.
+3. You see the usual plan, change anything, and approve it. Nothing is saved before that.
+
+A page can only suggest tasks. Text on it can't start a payment or change your list, even if it says so.
+
 ## Paying someone
 
 Say "Rahul ko 500 rupaye bhej do". KaamAI never moves money:
@@ -71,6 +83,7 @@ it from WhatsApp or any other app. KaamAI never sends anything, and counts it as
 | Saaras (`saaras:v4`, `codemix`) | Turns recordings into text, keeping English words in English | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 | Bulbul (`bulbul:v4-flash`) | Speaks replies, reminders, the "what's stopping you?" question and the 5-minute session | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 | Mayura (`mayura:v1`, `code-mixed`) | Turns the English reply into everyday Hindi when the user picks the Hindi voice | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
+| Document AI, Extract (`sarvam-vision-v1`) | Reads a photo of a notice, assignment or bill into tasks, amounts and printed dates | [lib/sarvam/documents.ts](lib/sarvam/documents.ts) | Working |
 
 ## How understanding works
 
@@ -86,6 +99,8 @@ it from WhatsApp or any other app. KaamAI never sends anything, and counts it as
 message -> understand -> clarify (pause: ask the user) -> back to understand
                       -> approve (pause: show the plan) -> act -> reply
                       -> act, when nothing needs approval, such as listing tasks
+
+photo -> Sarvam Vision -> readPage -> the same approve and act steps
 
 "what's stopping you?" answer -> diagnose -> the same clarify, approve and act steps
 ```
@@ -107,8 +122,10 @@ message -> understand -> clarify (pause: ask the user) -> back to understand
   are spoken in English or Hindi. Task titles stay in your own words.
 - Recordings are sent to Sarvam and not stored. The speech routes only read out saved replies, so nobody can
   use them as a free voice API.
-- There are no accounts. Each browser gets a random session id in an httpOnly cookie, and daily limits on model
-  and voice calls protect the shared credits.
+- Photos are made smaller in the browser, which also removes hidden data such as the location. KaamAI doesn't store
+  them, but Sarvam may keep them for up to 45 days, and the app says so before the first one.
+- There are no accounts. Each browser gets a random session id in an httpOnly cookie, and daily limits on model,
+  voice and photo calls protect the shared credits.
 
 Stack: Next.js, TypeScript, Tailwind, Postgres, Prisma, LangGraph.js.
 
@@ -147,8 +164,8 @@ The app runs on Vercel with a Neon Postgres database, both in Singapore, the clo
 - Ishita speaks only while the app is open. A browser may block her voice until you have tapped the page once.
 - Keep the screen on during a 5-minute session. The app asks the phone to do that, but if it locks, the halfway
   check-in is silent.
-- While the app is grey, what you say is taken as the answer about that task. Tap "Done" or "In 1 hour" to
-  get back to adding tasks.
+- While the app is grey, what you say on the Today page is taken as the answer about that task. To add
+  a task instead, go to the Tasks page.
 - A UPI app may refuse a link that pays a personal UPI ID. The payment card has "Copy UPI ID" for that. On a
   computer the link usually opens nothing.
 - KaamAI cannot see your bank, so a payment is marked as paid only on your word.
@@ -156,4 +173,6 @@ The app runs on Vercel with a Neon Postgres database, both in Singapore, the clo
 - Clearing cookies loses the task list, because there are no accounts.
 - The model is not perfect. On the 20 test sentences, most runs miss none or one.
 - Tested in Chrome, and without voice in Safari's engine. The mic and voice are not tested on an iPhone yet.
+- One photo at a time, and no PDFs yet. Tested on clean and slightly tilted sample pages, not on real handwriting or
+  crumpled paper, so check the dates before you approve.
 - "Next month", "weekend" and other vague dates make the app ask instead of guessing.
