@@ -107,13 +107,16 @@ const PART_WORDS: [NonNullable<When["part"]>, RegExp][] = [
   ["raat", /\b(raat|night|tonight)\b|रात/i],
 ];
 const CLOCK = /(sawa|saadhe|sadhe|paune|सवा|साढ़े|साढ़े|पौने)?\s*\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:(am|pm)\b|baje|bje|बजे|o'?clock)/gi;
+/** "6:30" on its own, in the same groups as CLOCK. */
+const BARE_CLOCK = /()\b(\d{1,2}):(\d{2})\b()/g;
 const QUARTERS: [RegExp, number][] = [[/^(sawa|सवा)$/i, 15], [/^(saa?dhe|साढ़े|साढ़े)$/i, 30], [/^(paune|पौने)$/i, -15]];
 
 /** The model sometimes copies "subah 7 baje" but leaves the hour out. Reads it from the user's words instead. */
 export function withClock(when: When): When {
   const parts = PART_WORDS.filter(([, words]) => words.test(when.phrase));
   const part = when.part ?? (parts.length === 1 && !when.meridiem ? parts[0][0] : undefined);
-  const said = [...when.phrase.matchAll(CLOCK)];
+  const spoken = [...when.phrase.matchAll(CLOCK)];
+  const said = spoken.length ? spoken : [...when.phrase.matchAll(BARE_CLOCK)];
   // With two times in one phrase, only the user can say which one counts.
   if (when.day === "in_minutes" || when.hour !== undefined || said.length !== 1) return { ...when, part };
   const [, quarter, hour, minute, meridiem] = said[0];
@@ -124,7 +127,7 @@ export function withClock(when: When): When {
     part,
     hour: shift < 0 ? (Number(hour) + 11) % 12 || 12 : Number(hour),
     minute: shift < 0 ? 60 + shift : shift,
-    meridiem: (meridiem?.toLowerCase() as When["meridiem"]) ?? when.meridiem,
+    meridiem: (meridiem?.toLowerCase() as When["meridiem"]) || when.meridiem,
   };
 }
 

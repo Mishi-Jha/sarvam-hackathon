@@ -23,8 +23,8 @@ export function detectLanguage(text: string): Language {
 /** The same for the planning prompt. Kept short: a longer version made the model worse at planning. */
 export const REPLY_IN: Record<Language, string> = {
   en: "simple, friendly English",
-  hinglish: "simple, friendly Hinglish in Roman letters",
-  hi: "simple, friendly Hindi in Devanagari",
+  hinglish: "simple, friendly Hinglish in Roman letters, speaking as a woman ('karti hoon')",
+  hi: "simple, friendly Hindi in Devanagari, speaking as a woman ('करती हूँ')",
 };
 
 /** Tells the model which language to answer in. */

@@ -48,6 +48,8 @@ function check(call: ToolCall, now: Date): Checked {
   const repeating = resolveRepeat(args as SaidRepeat, now);
   if (repeating) return { ok: true, call: { tool: tool.name, args, ...repeating } };
   let when = args.when as When | undefined;
+  // "Har do din" names no single day. The plan saves it once and says so, which beats asking which day.
+  if (args.repeats === "other" && when && !resolveWhen(when, now).ok) when = undefined;
   // "Kal kya karna hai?" asks what is still to do, so an unclear kal can only be tomorrow.
   if (when && tool.name === "list_tasks" && args.status === "pending" && when.direction !== "past") when = { ...when, direction: "future" };
   const due = when ? resolveWhen(when, now, { allowPast: tool.allowPast }) : null;

@@ -11,7 +11,7 @@ const due = (phrase: string, rest: Partial<When> = {}) => {
 it.each([
   ["kal subah 7 baje", "07:00"], ["कल रात 8 बजे", "20:00"], ["tomorrow 9 pm", "21:00"], ["kal 6:30 am", "06:30"],
   ["kal shaam saadhe 6 baje", "18:30"], ["kal subah sawa 9 baje", "09:15"], ["kal subah paune 8 baje", "07:45"], ["kal dopahar paune 1 baje", "12:45"],
-  ["kal", ""], ["kal shaam", "18:00"], ["kal 5 baje se 6 baje", ""], ["kal 500 rupaye", ""],
+  ["kal subah 6:30", "06:30"], ["kal", ""], ["kal shaam", "18:00"], ["kal 5 baje se 6 baje", ""], ["kal 500 rupaye", ""],
 ])("reads the time the model left out of '%s'", (phrase, time) => expect(due(phrase)).toBe(time));
 
 it("keeps what the model did hear", () => {

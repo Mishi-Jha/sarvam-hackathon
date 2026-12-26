@@ -29,6 +29,11 @@ describe("understand", () => {
     expect((await understand({ turns, now: NOW, chat: list("done") })).calls[0].due).toMatchObject({ ok: false });
   });
 
+  it("saves a pattern it can't repeat without asking for a day", async () => {
+    const result = await understand({ turns, now: NOW, chat: async () => calling("create_task", { title: "x", repeats: "other", when: { phrase: "har do din", day: "other" } }) });
+    expect(result.calls[0].due).toBeNull();
+  });
+
   it("mentions repeating only when the user might mean it", async () => {
     const sent = async (content: string) => {
       const chat = vi.fn().mockResolvedValue(good);
