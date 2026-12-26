@@ -375,9 +375,13 @@ export function KaamApp() {
   ];
   const freshOpened = [...payments, ...messages].some((item) => isFresh(item) && item.status === "opened");
   const retry = tasksFailed && (
-    <button onClick={() => void loadTasks()} className="btn w-full">
-      Load again
-    </button>
+    <section role="alert" className="card bg-peach p-5">
+      <h2 className="text-lg font-bold">Your list didn&apos;t load</h2>
+      <p>Your tasks are safe. Check your internet and try again.</p>
+      <button onClick={() => void loadTasks()} className="btn mt-3 w-full">
+        Load again
+      </button>
+    </section>
   );
   const empty = tasks?.length === 0 && (
     <section className="card p-5">
