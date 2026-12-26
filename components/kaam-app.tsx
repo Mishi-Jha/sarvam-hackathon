@@ -265,7 +265,7 @@ export function KaamApp() {
       const reply = {
         opened: null,
         not_sent: null,
-        sent: "That was the hard part, and you did it. The task is still on your list.",
+        sent: "That was the hard part, and you did it. What's left can wait until tomorrow.",
         finished: "You sent it, and the task is done. That took courage!",
         cancelled: "Okay, that message is thrown away.",
       }[action];

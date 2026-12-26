@@ -3,7 +3,7 @@ import { istNow } from "@/lib/dates/format";
 import { reminderFor } from "@/lib/dates/reminder";
 import { resolveWhen } from "@/lib/dates/resolve";
 import type { Diagnosis } from "./diagnose";
-import { ORIGINAL_REMINDER_AT, RULES } from "./rules";
+import { CHECK_IN_MINUTES, ORIGINAL_REMINDER_AT, RULES } from "./rules";
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 1440 * MINUTE_MS;
@@ -44,13 +44,14 @@ export function propose(
   const theirTime = said?.ok ? reminderFor(said.due, false, now) : null;
   const morningAfter = (day: string) => `${dayAfter(day)}T${betterTime}`;
   const today = istNow(now.getTime()).slice(0, 10);
-  // The message is the way past the fear, so it comes first even when they also name a time.
+  // The message is the way past the fear, so sending it now is the next step. The task itself comes back
+  // soon to check, unless they named a time for it.
   if (rule.draftsMessage && diagnosis.draft) {
     const { to, text } = diagnosis.draft;
     return {
       plan: [
         { ...item("draft_message", task, { to, text }, null), title: to },
-        item("set_reminder", task, { task: task.title }, theirTime ?? morningAfter(today)),
+        item("set_reminder", task, { task: task.title }, theirTime ?? startTime({ inMinutes: CHECK_IN_MINUTES }, now)),
       ],
       question: null,
     };

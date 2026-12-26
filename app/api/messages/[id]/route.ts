@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { sessionNow } from "@/lib/clock";
+import { dueToDb } from "@/lib/dates/due";
+import { reminderTomorrow } from "@/lib/dates/reminder";
 import { db } from "@/lib/db";
+import { CHECK_IN_MINUTES } from "@/lib/escalation/rules";
 import type { MessageStatus } from "@/lib/generated/prisma/enums";
+import { queueRemindersLater } from "@/lib/push/reminders";
 import { RunError } from "@/lib/runs/errors";
 import { handle } from "@/lib/runs/http";
 import { currentSession } from "@/lib/session";
@@ -27,10 +31,20 @@ export function PATCH(request: Request, { params }: { params: Promise<{ id: stri
     await db().$transaction(async (tx) => {
       const { count } = await tx.message.updateMany({ where: { id: id.data, sessionId, status: { in: from } }, data: { status: to } });
       if (!count) throw new RunError(409, "That message has already changed. Load the page again.");
-      if (action !== "finished") return;
+      if (action !== "finished" && action !== "sent") return;
       const { taskId } = await tx.message.findUniqueOrThrow({ where: { id: id.data } });
+      if (action === "sent") {
+        // The check-in did its job. What is left of the task can wait until tomorrow, unless it already had a later time.
+        const checkIn = new Date(now.getTime() + CHECK_IN_MINUTES * 60_000);
+        await tx.task.updateMany({
+          where: { id: taskId, sessionId, status: "pending", remindAt: { lte: checkIn } },
+          data: { remindAt: dueToDb(reminderTomorrow(now)).dueAt },
+        });
+        return;
+      }
       await tx.task.updateMany({ where: { id: taskId, sessionId }, data: { status: "done", doneAt: now } });
     });
+    queueRemindersLater(sessionId);
     return { ok: true };
   });
 }

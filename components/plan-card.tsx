@@ -15,12 +15,12 @@ type Draft = { include: boolean; title: string; text: string; date: string; time
 const dueOf = (d: Draft) => (d.date ? (d.time ? `${d.date}T${d.time}` : d.date) : null);
 
 /** One line saying what will happen, including when the reminder comes. */
-function summary(item: PlanItemView, due: string | null, now: number): string {
+function summary(item: PlanItemView, due: string | null, now: number, afterMessage: boolean): string {
   if (item.tool === "list_tasks") return "Show your list";
   if (item.draft) return "";
   if (item.payment) return item.payment.note ? `Note: ${item.payment.note}` : "";
   const remindAt = reminderFor(due, item.deadline, new Date(now));
-  if (item.tool === "set_reminder") return remindAt ? `Reminder: ${formatDue(remindAt, now)}` : "";
+  if (item.tool === "set_reminder") return remindAt ? `${afterMessage ? "I'll check in" : "Reminder"}: ${formatDue(remindAt, now)}` : "";
   if (item.tool === "create_task") {
     if (!due) return "No date, so no reminder";
     if (!remindAt || remindAt === due) return formatDue(due, now);
@@ -50,6 +50,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
   const change = (index: number, patch: Partial<Draft>) =>
     setDrafts((all) => all.map((d, i) => (i === index ? { ...d, ...patch } : d)));
 
+  const sending = plan.some((item, i) => item.draft !== null && drafts[i].include);
   const chosen = drafts.filter((d) => d.include);
   const invalid = !chosen.length || drafts.some((d, i) => d.include && (!d.title.trim() || (plan[i].draft && !d.text.trim())));
 
@@ -88,7 +89,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
               <div className={`min-w-0 flex-1 py-2 ${draft.include ? "" : "opacity-50"}`}>
                 {item.draft !== null ? (
                   <>
-                    <p className="font-semibold leading-snug [overflow-wrap:anywhere]">Message to {item.title}</p>
+                    <p className="font-semibold leading-snug [overflow-wrap:anywhere]">Send this to {item.title} now</p>
                     {editing === i && canEdit ? (
                       <textarea value={draft.text} maxLength={1000} rows={5} onChange={(e) => change(i, { text: e.target.value })} aria-label={`Message to ${item.title}`} className="field mt-2 w-full bg-white py-2" />
                     ) : (
@@ -107,7 +108,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
                   <>
                     <p className="font-semibold leading-snug [overflow-wrap:anywhere]">{item.payment ? `${formatRupees(item.payment.amount)} to ${item.title}` : draft.title}</p>
                     {item.payment && <p className="font-semibold [overflow-wrap:anywhere]">UPI ID: {item.payment.upiId}</p>}
-                    <p className="text-sm text-muted [overflow-wrap:anywhere]">{summary(item, item.tool === "create_task" ? dueOf(draft) : item.due, now)}</p>
+                    <p className="text-sm text-muted [overflow-wrap:anywhere]">{summary(item, item.tool === "create_task" ? dueOf(draft) : item.due, now, sending)}</p>
                   </>
                 )}
                 {item.note && <p className="mt-1 text-sm text-danger">{item.note}</p>}
@@ -125,7 +126,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
       {plan.some((item) => item.draft !== null) && <p className="mt-3 text-sm text-muted">Change anything you like. Nothing is sent until you send it yourself.</p>}
       <div className="mt-4 flex gap-2">
         <button onClick={approve} disabled={busy || invalid} className="btn btn-main min-h-13 flex-1">
-          Yes, do it
+          {sending ? "Yes, I'll send it" : "Yes, do it"}
         </button>
         <button onClick={() => onDecide({ approved: false })} disabled={busy} className="btn min-h-13">
           Not now

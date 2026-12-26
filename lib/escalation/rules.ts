@@ -81,5 +81,8 @@ export const PATTERN = {
   times: { morning: "08:00", afternoon: "14:00", evening: "18:00", night: "21:00" },
 };
 
+/** A drafted message is meant to go out now, so the app checks in this many minutes later, not tomorrow. */
+export const CHECK_IN_MINUTES = 30;
+
 /** The original task is kept, and its reminder moves to this time on the next day. */
 export const ORIGINAL_REMINDER_AT = "09:00";

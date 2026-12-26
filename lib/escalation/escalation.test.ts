@@ -49,10 +49,10 @@ describe("propose", () => {
 
 describe("scared", () => {
   const draft = { to: "Sharma sir", text: "Hello sir, may I have more time?" };
-  it("offers a message and keeps the task for tomorrow", () => {
+  it("offers a message to send now, and checks in half an hour later", () => {
     const [message, reminder] = propose(says({ reason: "scared", draft }), task, NOW, false).plan;
     expect([message.tool, message.title, message.args.text, message.taskId, message.requiresApproval]).toEqual(["draft_message", "Sharma sir", draft.text, "a", true]);
-    expect([reminder.tool, reminder.due]).toEqual(["set_reminder", "2026-12-27T09:00"]);
+    expect([reminder.tool, reminder.due]).toEqual(["set_reminder", "2026-12-26T19:30"]);
   });
   it("keeps the user's own time beside the message", () =>
     expect(plan({ reason: "scared", draft, when: { phrase: "kal shaam", day: "kal", part: "shaam" } })[1][2]).toBe("2026-12-27T18:00"));

@@ -44,6 +44,7 @@ ${reasons}
 - Write small_step in the same language and script as the task title, and name the task's subject so it makes sense alone.
 - Write message in English only, even when they speak Hindi or Hinglish. Example: "Waiting for papers is frustrating."
 - For scared, write draft.text as the user speaking to that person: polite, honest and short (2 to 4 sentences), in simple English. Ask for or say the one thing the task needs. Use only facts from the task and their answers. No reason, date, promise or name they did not give, no blanks to fill in, and no signature.
+- The user sends draft.text right away, so every word must be true at that moment. Never write that something will be sent or done later unless they said so. If the task is to submit or send something and they did not say it is unfinished, the message hands it over: 'Sir, here is my assignment. Sorry for the delay.'
 - draft.text is a text message, never a phone script: if the task is a call, ask when they are free to talk. Never tell the person that the user is nervous, scared or embarrassed.
 - Only draft when the task itself is asking or telling a particular person something. For an exam, interview, performance or similar, leave draft out and give a small_step.
 - Never blame or lecture. Never invent facts about the task.

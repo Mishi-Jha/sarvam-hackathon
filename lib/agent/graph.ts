@@ -173,7 +173,7 @@ async function actNode(state: S): Promise<Partial<S>> {
       else if (item.tool === "list_tasks") done.push(describeList(result as { title: string }[]));
       else if (item.tool === "set_reminder") done.push(`Reminder for "${item.title}" set: ${formatDue(remindAt!, now.getTime())}.`);
       else if (item.tool === "prepare_upi") done.push(`Your payment of ${formatRupees(Number(item.args.amount))} to ${item.title} is ready. Finish it in your UPI app.`);
-      else if (item.tool === "draft_message") done.push(`Your message to ${item.title} is ready. You send it, from your own app.`);
+      else if (item.tool === "draft_message") done.push(`Your message to ${item.title} is ready. Send it now, from your own app.`);
       else done.push(item.args.status === "done" ? `"${item.title}" is done. Nice work!` : `"${item.title}" is updated.`);
     } catch (error) {
       await db().toolResult.create({ data: { ...log, ok: false, error: (error as Error).message } });

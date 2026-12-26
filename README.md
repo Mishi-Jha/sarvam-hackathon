@@ -28,7 +28,7 @@ designed to notice, ask what is blocking you, and change the task to fit the ans
 | Boring | The same task for just 5 minutes |
 | Confused | One tiny first step |
 | No time | A 10 minute version at 9 pm, or the time you name |
-| Nervous | A drafted message to the person. You edit it, approve it and send it from your own app |
+| Nervous | A drafted message to send now, from your own app, and a check-in 30 minutes later |
 | Other | Asks if it still matters, then moves it or drops it |
 
 Nothing changes until you approve. The original task stays on the list with a later reminder, so finishing
