@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type FormEvent } from "react";
-import { CloseIcon, MicIcon, SendIcon } from "./icons";
+import { CameraIcon, CloseIcon, MicIcon, SendIcon } from "./icons";
 
 const BARS = 21;
 
@@ -38,6 +38,8 @@ type Props = {
   onText: (text: string) => void;
   onSubmit: () => void;
   onRecord: () => void;
+  /** Left out while a question is open, because a photo is not an answer. */
+  onPhoto?: () => void;
   onSendRecording: () => void;
   onCancelRecording: () => void;
 };
@@ -63,15 +65,22 @@ export function Dock(props: Props) {
           <span role="status" className="sr-only">Listening</span>
         </>
       ) : (
-        <input
-          value={text}
-          onChange={(e) => props.onText(e.target.value)}
-          maxLength={500}
-          aria-label={props.placeholder}
-          placeholder={props.placeholder}
-          enterKeyHint="send"
-          className="field min-h-13 min-w-0 flex-1 text-lg placeholder:text-muted"
-        />
+        <>
+          {props.onPhoto && (
+            <button type="button" disabled={busy} onClick={props.onPhoto} aria-label="Add a photo of a notice or bill" className={`${round} bg-aqua`}>
+              <CameraIcon className="size-6" />
+            </button>
+          )}
+          <input
+            value={text}
+            onChange={(e) => props.onText(e.target.value)}
+            maxLength={500}
+            aria-label={props.placeholder}
+            placeholder={props.placeholder}
+            enterKeyHint="send"
+            className="field min-h-13 min-w-0 flex-1 text-lg placeholder:text-muted"
+          />
+        </>
       )}
       {typing && !analyser ? (
         <button disabled={busy} aria-label="Send" className={`${round} bg-mint`}><SendIcon className="size-6" /></button>

@@ -8,11 +8,12 @@ import { ContactForm } from "./contacts";
 import { DemoBar } from "./demo-bar";
 import { Dock } from "./dock";
 import { FocusScreen } from "./focus-screen";
-import { CloseIcon, PlayIcon } from "./icons";
+import { CameraIcon, CloseIcon, PlayIcon } from "./icons";
 import { NavBar, type Tab } from "./nav-bar";
 import { Petals } from "./petals";
 import { MessageCard } from "./message-card";
 import { PaymentCard } from "./payment-card";
+import { shrinkPhoto } from "./photo";
 import { PlanCard, type PlanDecision } from "./plan-card";
 import { PushNudge } from "./push-nudge";
 import { Settings } from "./settings";
@@ -28,6 +29,8 @@ const EXAMPLES = ["Call the bank tomorrow morning", "Friday tak assignment submi
 const EXAMPLE_COLOURS = ["bg-peach", "bg-lilac", "bg-aqua"];
 const COMING_UP = 3;
 const CELEBRATE_MS = 2600;
+const PHOTO_KEY = "kaamai-photo-ok";
+const BUSY = { listening: "Writing that down…", thinking: "Thinking…", reading: "Reading your page…" };
 
 /** App times are IST text such as 2026-12-26T09:00. */
 const ignoredLevel = (task: TaskView, now: number): Level =>
@@ -54,11 +57,18 @@ export function KaamApp() {
   const [run, setRun] = useState<RunView | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState<"listening" | "thinking" | null>(null);
+  const [busy, setBusy] = useState<keyof typeof BUSY | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Lists can arrive out of order. Only the newest request may change the screen.
   const latest = useRef(0);
+  const picker = useRef<HTMLInputElement>(null);
+  /** A small copy of the photo being read, as an object URL. */
+  const [photo, setPhoto] = useState<string | null>(null);
+  useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
+  // Asked once, before the first photo leaves the phone.
+  const [askingPhoto, setAskingPhoto] = useState(false);
+
   const loadTasks = useCallback(async () => {
     const mine = ++latest.current;
     try {
@@ -152,6 +162,8 @@ export function KaamApp() {
     const input = message.trim();
     if (!input || busy) return;
     voice.stop();
+    setPhoto(null);
+    setAskingPhoto(false);
     setSaid(input);
     setText("");
     const ok = await (run?.status === "needs_answer"
@@ -175,10 +187,34 @@ export function KaamApp() {
     }
   }
 
+  function choosePhoto() {
+    if (localStorage.getItem(PHOTO_KEY)) return picker.current?.click();
+    close();
+    setAskingPhoto(true);
+  }
+
+  async function look(file: File) {
+    localStorage.setItem(PHOTO_KEY, "yes");
+    close();
+    setBusy("reading");
+    try {
+      const small = await shrinkPhoto(file);
+      setPhoto(URL.createObjectURL(small));
+      const form = new FormData();
+      form.append("photo", small, "photo.jpg");
+      setRun(await api<RunView>("/api/photos", { method: "POST", body: form }));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   function record() {
     voice.unlock();
     voice.stop();
     setError(null);
+    setAskingPhoto(false);
     void recorder.start((audio) => void hear(audio), setError);
   }
 
@@ -296,11 +332,13 @@ export function KaamApp() {
     voice.stop();
     setRun(null);
     setSaid(null);
+    setPhoto(null);
+    setAskingPhoto(false);
     setError(null);
   }
 
   const deciding = run?.status === "needs_approval";
-  const sheet = said !== null || run !== null || busy !== null || error !== null;
+  const sheet = said !== null || run !== null || busy !== null || error !== null || askingPhoto;
   const groups = groupTasks(tasks ?? [], now);
   const waiting = (list: TaskView[]) => list.filter((t) => !due.includes(t));
   const upcoming = waiting(groups.upcoming);
@@ -354,6 +392,10 @@ export function KaamApp() {
           </li>
         ))}
       </ul>
+      <button onClick={choosePhoto} disabled={busy !== null || deciding} className="btn mt-4 w-full">
+        <CameraIcon className="size-5" />
+        Or snap a notice or bill
+      </button>
     </section>
   );
 
@@ -429,6 +471,8 @@ export function KaamApp() {
         <section aria-live="polite" className="sheet relative z-10 max-h-[76%] shrink-0 overflow-y-auto border-t-[3px] border-ink bg-white px-5 pb-3 pt-4">
           <div className="mb-3 flex items-start justify-end gap-1">
             {said && <p className="bubble min-w-0 rounded-br-none bg-lilac">{said}</p>}
+            {/* eslint-disable-next-line @next/next/no-img-element -- a local file, so there is nothing to optimise */}
+            {photo && <img src={photo} alt="Your photo" className={`${deciding ? "h-16" : "h-28"} max-w-40 rounded-xl border-[2.5px] border-ink object-cover object-top`} />}
             {!busy && !deciding && (
               <button onClick={close} aria-label="Close" className="-mr-2 grid size-11 shrink-0 place-items-center text-muted">
                 <CloseIcon />
@@ -444,7 +488,17 @@ export function KaamApp() {
               <h2 className="text-lg font-bold">Does this look right?</h2>
             </div>
           )}
-          {busy && <p className="thinking pb-3 text-lg font-semibold">{busy === "listening" ? "Writing that down…" : "Thinking…"}</p>}
+          {busy && <p className="thinking pb-3 text-lg font-semibold">{BUSY[busy]}</p>}
+          {askingPhoto && (
+            <div className="pb-3">
+              <h2 className="text-lg font-bold leading-snug">Snap a notice, assignment or bill. I&apos;ll find what you need to do.</h2>
+              <p className="mt-1 text-[0.9375rem] text-muted">Sarvam reads the photo and may keep it for up to 45 days. KaamAI doesn&apos;t store it. Cover anything private first.</p>
+              <button onClick={() => picker.current?.click()} className="btn btn-main mt-3 w-full">
+                <CameraIcon className="size-5" />
+                Choose a photo
+              </button>
+            </div>
+          )}
           {error && <p role="alert" className="pb-3 font-semibold text-danger">{error}</p>}
           {!busy && run?.status === "done" && !freshOpened && <p className="whitespace-pre-line pb-3 text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{run.reply}</p>}
           {!busy && run?.status === "done" && run.startTaskId && (
@@ -479,6 +533,19 @@ export function KaamApp() {
         </section>
       )}
 
+      <input
+        ref={picker}
+        type="file"
+        accept="image/*"
+        aria-label="Photo of a page"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          // Cleared so the same photo can be chosen again.
+          e.target.value = "";
+          if (file) void look(file);
+        }}
+      />
       {/* A plan needs a decision first, so the ways to do something else step aside. */}
       {!deciding && (
         <div className={`relative z-10 flex flex-col gap-1.5 bg-white px-4 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-2.5 ${sheet ? "" : "border-t-[3px] border-ink"}`}>
@@ -491,6 +558,7 @@ export function KaamApp() {
               onText={setText}
               onSubmit={() => void say(text)}
               onRecord={record}
+              onPhoto={run?.status === "needs_answer" ? undefined : choosePhoto}
               onSendRecording={recorder.send}
               onCancelRecording={recorder.cancel}
             />
