@@ -35,7 +35,7 @@ const tools: Tool[] = [
     description:
       "Add ONE new task. Call once per task. If the user gives a time, or asks to be reminded about something new, put it in 'when'; do not also call set_reminder.",
     schema: z.strictObject({
-      title: z.string().min(1).max(200).describe("Short action in the user's own language and script, without the time words: 'Friday se pehle form bharna hai' becomes 'form bharna', 'roz subah paani peena hai' becomes 'paani peena'"),
+      title: z.string().min(1).max(200).describe("Short action in the user's own language and script, without the time words: 'Friday se pehle form bharna hai' becomes 'form bharna'"),
       when: whenSchema.optional().describe("Only if the user said when"),
       repeats: z
         .enum(["daily", "weekly", "monthly", "other"])
@@ -154,11 +154,15 @@ const tools: Tool[] = [
 
 export const registry: ReadonlyMap<string, Tool> = new Map(tools.map((t) => [t.name, t]));
 
-/** Tool definitions in the shape the Sarvam chat API expects. */
-export function toolDefinitions() {
+/** Tool definitions in the shape the Sarvam chat API expects. The repeat options are left out unless they may be needed. */
+export function toolDefinitions(repeating = false) {
   return tools.filter((tool) => !tool.internal).map((tool) => {
     const { $schema: _dialect, ...parameters } = z.toJSONSchema(tool.schema, { io: "input" });
     void _dialect;
+    if (!repeating) {
+      delete parameters.properties?.repeats;
+      delete parameters.properties?.repeat_on;
+    }
     return {
       type: "function" as const,
       function: { name: tool.name, description: tool.description, parameters },

@@ -1,6 +1,6 @@
 import type { AssistantReply, ChatMessage, ChatTool, ToolCall } from "@/lib/sarvam/chat";
 import { resolveWhen, type Resolved } from "@/lib/dates/resolve";
-import { resolveRepeat, type SaidRepeat } from "@/lib/dates/repeat";
+import { mayRepeat, resolveRepeat, type SaidRepeat } from "@/lib/dates/repeat";
 import type { When } from "@/lib/dates/when";
 import type { Language } from "@/lib/language/detect";
 import { phrases } from "@/lib/language/phrases";
@@ -47,9 +47,10 @@ function check(call: ToolCall, now: Date): Checked {
   const args = parsed.data as Record<string, unknown>;
   const repeating = resolveRepeat(args as SaidRepeat, now);
   if (repeating) return { ok: true, call: { tool: tool.name, args, ...repeating } };
-  const due = args.when
-    ? resolveWhen(args.when as When, now, { allowPast: tool.allowPast })
-    : null;
+  let when = args.when as When | undefined;
+  // "Kal kya karna hai?" asks what is still to do, so an unclear kal can only be tomorrow.
+  if (when && tool.name === "list_tasks" && args.status === "pending" && when.direction !== "past") when = { ...when, direction: "future" };
+  const due = when ? resolveWhen(when, now, { allowPast: tool.allowPast }) : null;
   return { ok: true, call: { tool: tool.name, args, due } };
 }
 
@@ -58,9 +59,10 @@ type Input = { turns: Turn[]; now: Date; chat: Chat; tasks?: string[]; contacts?
 
 /** Conversation -> validated tool calls. Nothing is executed here. */
 export async function understand({ turns, now, chat, tasks, contacts, language }: Input): Promise<Understanding> {
-  const tools = toolDefinitions();
+  const repeating = turns.some((t) => t.role === "user" && mayRepeat(t.content));
+  const tools = toolDefinitions(repeating);
   const messages: ChatMessage[] = [
-    { role: "system", content: systemPrompt(now, tasks, contacts, language) },
+    { role: "system", content: systemPrompt(now, tasks, contacts, language, repeating) },
     ...turns,
   ];
 

@@ -23,6 +23,22 @@ describe("understand", () => {
     expect(result.retried).toBe(false);
   });
 
+  it("takes an unclear kal as tomorrow when listing what is still to do", async () => {
+    const list = (status: string) => async () => calling("list_tasks", { status, when: { phrase: "kal", day: "kal", direction: "unclear" } });
+    expect((await understand({ turns, now: NOW, chat: list("pending") })).calls[0].due).toEqual({ ok: true, due: "2026-12-27" });
+    expect((await understand({ turns, now: NOW, chat: list("done") })).calls[0].due).toMatchObject({ ok: false });
+  });
+
+  it("mentions repeating only when the user might mean it", async () => {
+    const sent = async (content: string) => {
+      const chat = vi.fn().mockResolvedValue(good);
+      await understand({ turns: [{ role: "user", content }], now: NOW, chat });
+      return JSON.stringify(chat.mock.calls[0]);
+    };
+    expect(await sent("roz subah paani peena hai")).toContain("repeat_on");
+    expect(await sent("kal bank jana hai")).not.toMatch(/repeat/i);
+  });
+
   it("retries once with the validation error", async () => {
     const chat = vi.fn().mockResolvedValueOnce(bad).mockResolvedValueOnce(good);
     const result = await understand({ turns, now: NOW, chat });

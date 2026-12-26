@@ -49,6 +49,11 @@ export function firstOn(repeat: Repeat, from: string, time: string, now: Date): 
 export const nextAfter = (repeat: Repeat, due: string, now: Date) =>
   firstOn(repeat, isoDay(dayNumber(due.slice(0, 10)) + 1), due.slice(11), now);
 
+const REPEAT_WORDS = /\b(roz|roj|rozana|rozaana|har|daily|every|each|weekly|monthly|weekdays?|weekends?|regularly|always|hamesha)\b|रोज|हर |हमेशा|प्रतिदिन/i;
+
+/** True when the user may mean something regular. Only then does the model hear about repeating, because it plans worse when it does. */
+export const mayRepeat = (text: string) => REPEAT_WORDS.test(text.normalize("NFD"));
+
 export type SaidRepeat = { repeats?: "daily" | "weekly" | "monthly" | "other"; repeat_on?: readonly (typeof WEEKDAYS)[number][]; when?: When };
 
 /** Turns "roz subah" or "har Monday" into a rule and its first date. A null rule is a pattern the app can't repeat. */

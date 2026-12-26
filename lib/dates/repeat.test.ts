@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeRepeat, nextAfter, parseRepeat, resolveRepeat, type SaidRepeat } from "./repeat";
+import { describeRepeat, mayRepeat, nextAfter, parseRepeat, resolveRepeat, type SaidRepeat } from "./repeat";
 
 // A Saturday, 10 am in India.
 const NOW = new Date("2026-12-26T10:00:00+05:30");
@@ -50,3 +50,8 @@ it("describes the rule", () =>
   expect(["daily", "weekly:monday,wednesday", "weekly:monday,tuesday,wednesday,thursday,friday", "weekly:saturday,sunday", "monthly:22", "monthly:13", "monthly:31", null, "nonsense"].map(describeRepeat)).toEqual([
     "Every day", "Every Mon, Wed", "Every weekday", "Every weekend", "Every month on the 22nd", "Every month on the 13th", "Last day of every month", null, null,
   ]));
+
+it("notices when something may be regular", () => {
+  for (const text of ["roz subah", "रोज़ सुबह दवाई", "रोज़ रात", "हर सोमवार gym", "har Monday", "every day at 9", "weekdays ko", "Daily walk"]) expect([text, mayRepeat(text)]).toEqual([text, true]);
+  for (const text of ["कल क्या करना है", "kl subh uthke pehle bank jana h", "sharma sir ko call", "घर के लिए groceries", "Call everyone"]) expect([text, mayRepeat(text)]).toEqual([text, false]);
+});

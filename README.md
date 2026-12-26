@@ -189,7 +189,7 @@ The app runs on Vercel with a Neon Postgres database, both in Singapore, the clo
 - Tasks repeat daily, weekly on days you name, or monthly. Anything else, such as every 2 days, is saved once and the plan
   says so. A task you already have can't be made to repeat; add it again.
 - Clearing cookies loses the task list, because there are no accounts.
-- The model is not perfect. On the 20 test sentences, a run usually misses none to two, and the worst missed four.
+- The model is not perfect. On the 20 test sentences, the last five runs missed 2 out of 100.
 - Tested in Chrome, and without voice in Safari's engine. The mic and voice are not tested on an iPhone yet.
 - One photo at a time, and no PDFs yet. Tested on clean and slightly tilted sample pages, not on real handwriting or
   crumpled paper, so check the dates before you approve.
