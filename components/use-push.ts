@@ -11,6 +11,21 @@ const save = (subscription: PushSubscription, welcome: boolean) => {
   return api("/api/push", json("POST", { endpoint, keys, welcome }));
 };
 
+const SUBSCRIBE_MS = 30_000;
+
+/** The browser registers with its maker's push service here, which can hang on a poor connection. */
+async function subscribe(registration: ServiceWorkerRegistration, publicKey: string): Promise<PushSubscription> {
+  let timer = 0;
+  const tooLong = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => reject(new Error("Your browser is taking too long to turn this on. Check your internet and try again.")), SUBSCRIBE_MS);
+  });
+  try {
+    return await Promise.race([registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey }), tooLong]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Reminders as notifications, for this browser. onChange: a task was changed from a notification. */
 export function usePush(onChange: () => void) {
   const [state, setState] = useState<PushState>("loading");
@@ -54,7 +69,7 @@ export function usePush(onChange: () => void) {
       const { publicKey } = await api<{ publicKey: string }>("/api/push", { cache: "no-store" });
       // One made with another key would refuse our messages.
       await (await registration.pushManager.getSubscription())?.unsubscribe();
-      const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey });
+      const subscription = await subscribe(registration, publicKey);
       setState("on");
       await save(subscription, true);
     } catch (e) {
