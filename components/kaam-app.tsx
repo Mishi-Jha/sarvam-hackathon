@@ -310,7 +310,7 @@ export function KaamApp() {
   ];
   const freshOpened = [...payments, ...messages].some((item) => isFresh(item) && item.status === "opened");
   const retry = tasksFailed && (
-    <button onClick={() => void loadTasks()} className="btn btn-soft w-full bg-white shadow-card">
+    <button onClick={() => void loadTasks()} className="btn w-full">
       Load again
     </button>
   );
@@ -321,7 +321,7 @@ export function KaamApp() {
       <ul className="mt-3 flex flex-col items-start gap-2">
         {EXAMPLES.map((example, i) => (
           <li key={example}>
-            <button onClick={() => void say(example)} disabled={busy !== null || deciding} className={`bubble min-h-12 rounded-bl-md text-left ${EXAMPLE_COLOURS[i]}`}>
+            <button onClick={() => void say(example)} disabled={busy !== null || deciding} className={`bubble press min-h-12 rounded-bl-none text-left ${EXAMPLE_COLOURS[i]}`}>
               {example}
             </button>
           </li>
@@ -330,7 +330,7 @@ export function KaamApp() {
     </section>
   );
 
-  const page = "relative -mt-7 flex flex-col rounded-t-[1.75rem] bg-canvas px-4 pb-8 pt-5";
+  const page = "relative flex flex-col border-t-[3px] border-ink bg-canvas px-4 pb-8 pt-5";
 
   if (focus) {
     return (
@@ -360,7 +360,7 @@ export function KaamApp() {
               <TaskGroup name="To do today" tasks={waiting(groups.today)} now={now} onAction={onAction} onStart={onStart} />
               <TaskGroup name="Coming up" tasks={upcoming.slice(0, COMING_UP)} now={now} onAction={onAction} onStart={onStart} />
               {upcoming.length + groups.undated.length > Math.min(upcoming.length, COMING_UP) && (
-                <button onClick={() => setTab("tasks")} className="btn btn-soft w-full bg-white shadow-card">
+                <button onClick={() => setTab("tasks")} className="btn w-full">
                   See all tasks
                 </button>
               )}
@@ -394,9 +394,9 @@ export function KaamApp() {
       </div>
 
       {sheet && (
-        <section aria-live="polite" className="sheet relative z-10 -mt-7 max-h-[76%] shrink-0 overflow-y-auto rounded-t-[1.75rem] bg-white px-5 pb-2 pt-4">
+        <section aria-live="polite" className="sheet relative z-10 max-h-[76%] shrink-0 overflow-y-auto border-t-[3px] border-ink bg-white px-5 pb-3 pt-4">
           <div className="mb-3 flex items-start justify-end gap-1">
-            {said && <p className="bubble min-w-0 rounded-br-md bg-lilac">{said}</p>}
+            {said && <p className="bubble min-w-0 rounded-br-none bg-lilac">{said}</p>}
             {!busy && !deciding && (
               <button onClick={close} aria-label="Close" className="-mr-2 grid size-11 shrink-0 place-items-center text-muted">
                 <CloseIcon />
@@ -427,7 +427,7 @@ export function KaamApp() {
               <p className="whitespace-pre-line text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{run.question.text}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {run.question.options.map((option) => (
-                  <button key={option} onClick={() => void say(option)} className="btn btn-soft whitespace-normal text-left">
+                  <button key={option} onClick={() => void say(option)} className="btn whitespace-normal text-left">
                     {option}
                   </button>
                 ))}
@@ -449,7 +449,7 @@ export function KaamApp() {
 
       {/* A plan needs a decision first, so the ways to do something else step aside. */}
       {!deciding && (
-        <div className={`relative z-10 flex flex-col gap-1.5 bg-white px-4 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-2.5 ${sheet ? "" : "dock rounded-t-[1.75rem]"}`}>
+        <div className={`relative z-10 flex flex-col gap-1.5 bg-white px-4 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-2.5 ${sheet ? "" : "border-t-[3px] border-ink"}`}>
           {tab !== "settings" && (
             <Dock
               text={text}

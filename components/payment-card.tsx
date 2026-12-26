@@ -26,9 +26,9 @@ export function PaymentCard({ payment, onAction }: Props) {
   }
 
   const main = "btn btn-main flex-1";
-  const second = "btn btn-soft flex-1";
+  const second = "btn flex-1";
   return (
-    <section className="card border border-line p-5">
+    <section className="card p-5">
       <p className="text-sm font-semibold text-muted">{opened ? "Did this payment go through?" : "Ready to pay"}</p>
       <h2 className="mt-0.5 text-2xl font-bold leading-snug [overflow-wrap:anywhere]">
         {formatRupees(payment.amount)} to {payment.name}

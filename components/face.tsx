@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 export type Mood = "calm" | "sleepy" | "listening" | "thinking" | "worried" | "happy";
 
@@ -18,25 +18,27 @@ const MOUTH: Record<Mood, ReactNode> = {
   sleepy: <path className="line" d="M55 72q5 3 10 0" />,
   happy: <path d="M46 68h28q-2 15-14 15t-14-15z" />,
 };
+/** A sun with sharp points: 16 long and short corners around the middle. */
+const BURST = Array.from({ length: 32 }, (_, i) => {
+  const angle = (i * Math.PI) / 16;
+  const reach = i % 2 ? 44 : 57;
+  return `${(60 + reach * Math.cos(angle)).toFixed(1)},${(60 + reach * Math.sin(angle)).toFixed(1)}`;
+}).join(" ");
+
 /**
  * Ishita: the sun by day and the moon by night. The face shows what the app is doing, which is also
  * in the text, so screen readers skip it.
  */
 export function Face({ mood, speaking = false, moon = false }: { mood: Mood; speaking?: boolean; moon?: boolean }) {
-  const id = useId();
   return (
     <svg viewBox="0 0 120 120" aria-hidden="true" data-mood={mood} className="face size-full overflow-visible">
-      <defs>
-        <radialGradient id={id} cx="38%" cy="30%" r="80%">
-          <stop offset="0" stopColor="var(--orb-light)" />
-          <stop offset="1" stopColor="var(--orb)" />
-        </radialGradient>
-      </defs>
-      <circle cx="60" cy="60" r="59" fill="var(--orb-light)" opacity="0.16" />
-      <circle cx="60" cy="60" r="52" fill="var(--orb-light)" opacity="0.24" />
-      <circle cx="60" cy="60" r="44" fill={`url(#${id})`} />
-      {moon && <g fill="#2a2350" opacity="0.07"><circle cx="36" cy="38" r="6" /><circle cx="88" cy="46" r="4" /><circle cx="80" cy="88" r="5" /></g>}
-      <g fill="#ff6b4a" opacity="0.28"><ellipse cx="37" cy="69" rx="6" ry="4.5" /><ellipse cx="83" cy="69" rx="6" ry="4.5" /></g>
+      {moon ? <circle cx="65" cy="65" r="46" className="fill-ink" /> : <polygon points={BURST} className="fill-ink" transform="translate(5 5)" />}
+      <g className="stroke-ink" strokeWidth="4" strokeLinejoin="round">
+        {!moon && <polygon points={BURST} className="fill-mic" />}
+        <circle cx="60" cy="60" r={moon ? 46 : 38} fill="var(--orb)" />
+      </g>
+      {moon && <g className="fill-ink" opacity="0.14"><circle cx="34" cy="38" r="6" /><circle cx="88" cy="42" r="4" /><circle cx="82" cy="88" r="5" /></g>}
+      <g className="fill-pink"><ellipse cx="38" cy="69" rx="6" ry="4.5" /><ellipse cx="82" cy="69" rx="6" ry="4.5" /></g>
       <g className="face-ink">
         <g className="face-eyes">{EYES[mood]}</g>
         {mood === "worried" && <path className="line" d="M39 49l12-5M81 49l-12-5" />}

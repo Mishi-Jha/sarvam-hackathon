@@ -67,12 +67,12 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
 
   return (
     <div>
-      <ul className="rounded-2xl bg-mist px-3">
+      <ul className="card px-3 shadow-hard">
         {plan.map((item, i) => {
           const draft = drafts[i];
           const canEdit = (item.tool === "create_task" || item.draft !== null) && draft.include;
           return (
-            <li key={i} className="flex items-start gap-1 border-ink/8 py-1.5 not-first:border-t">
+            <li key={i} className="flex items-start gap-1 border-ink py-1.5 not-first:border-t-2">
               <button
                 role="checkbox"
                 aria-checked={draft.include}
@@ -81,7 +81,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
                 onClick={() => change(i, { include: !draft.include })}
                 className="-ml-1.5 grid size-12 shrink-0 place-items-center disabled:opacity-40"
               >
-                <span className={`grid size-7 place-items-center rounded-lg border-2 ${draft.include ? "border-ink bg-ink text-white" : "border-ink/40"}`}>
+                <span className={`grid size-7 place-items-center rounded-lg border-2 ${draft.include ? "border-ink bg-mint" : "border-ink bg-white"}`}>
                   {draft.include && <CheckIcon className="size-4" />}
                 </span>
               </button>
@@ -92,7 +92,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
                     {editing === i && canEdit ? (
                       <textarea value={draft.text} maxLength={1000} rows={5} onChange={(e) => change(i, { text: e.target.value })} aria-label={`Message to ${item.title}`} className="field mt-2 w-full bg-white py-2" />
                     ) : (
-                      <p className="mt-1 whitespace-pre-line bubble rounded-tr-md bg-white">{draft.text}</p>
+                      <p className="mt-1 whitespace-pre-line bubble rounded-tr-none bg-lilac">{draft.text}</p>
                     )}
                   </>
                 ) : editing === i && canEdit ? (
@@ -127,7 +127,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
         <button onClick={approve} disabled={busy || invalid} className="btn btn-main min-h-13 flex-1">
           Yes, do it
         </button>
-        <button onClick={() => onDecide({ approved: false })} disabled={busy} className="btn btn-soft min-h-13">
+        <button onClick={() => onDecide({ approved: false })} disabled={busy} className="btn min-h-13">
           Not now
         </button>
       </div>

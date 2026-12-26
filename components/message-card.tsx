@@ -29,15 +29,15 @@ export function MessageCard({ message, onAction }: Props) {
   }
 
   const main = "btn btn-main flex-1";
-  const second = "btn btn-soft flex-1";
+  const second = "btn flex-1";
   const link = "btn btn-quiet btn-small";
   return (
-    <section className="card border border-line p-5">
+    <section className="card p-5">
       <p className="text-sm font-semibold text-muted [overflow-wrap:anywhere]">For: {message.task}</p>
       <h2 className="mt-0.5 text-2xl font-bold leading-snug [overflow-wrap:anywhere]">
         {opened ? `Did you send it to ${message.to}?` : `Your message to ${message.to}`}
       </h2>
-      <p className="mt-3 bubble whitespace-pre-line rounded-tr-md bg-lilac">{message.text}</p>
+      <p className="mt-3 bubble whitespace-pre-line rounded-tr-none bg-lilac">{message.text}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {opened ? (
           <>

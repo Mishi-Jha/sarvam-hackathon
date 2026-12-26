@@ -62,8 +62,8 @@ export function FocusScreen({ focus, now, demo, speaking, error, onSpeak, onAnsw
 
   const { title, line } = FOCUS_LINES[part];
   const sky = skyPart(now);
-  const main = "btn min-h-14 w-full bg-white text-lg text-ink shadow-md";
-  const second = "btn min-h-14 w-full bg-white/25 text-lg";
+  const main = "btn btn-main min-h-14 w-full text-lg";
+  const second = "btn min-h-14 w-full text-lg";
   const ended = part === "end";
   return (
     <main data-part={sky} className="sky flex flex-1 flex-col overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-center">
@@ -73,28 +73,28 @@ export function FocusScreen({ focus, now, demo, speaking, error, onSpeak, onAnsw
       <div className="flex flex-1 flex-col items-center justify-center py-6">
         <div className="relative size-52">
           <svg viewBox="0 0 120 120" aria-hidden="true" className="absolute inset-0 -rotate-90">
-            <circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="4" />
+            <circle cx="60" cy="60" r="56" fill="none" stroke="var(--color-ink)" strokeWidth="9" />
             <circle
-              cx="60" cy="60" r="56" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"
+              cx="60" cy="60" r="56" fill="none" stroke="var(--color-mint)" strokeWidth="4.5"
               strokeDasharray={RING} strokeDashoffset={RING * Math.min(1, elapsed / FOCUS_MS)}
             />
           </svg>
           <div className="absolute inset-7"><Face mood={ended ? "happy" : "calm"} speaking={speaking} moon={sky === "night"} /></div>
         </div>
-        <p role="timer" className="mt-4 text-5xl font-bold tabular-nums">{timeLeft(elapsed)}</p>
+        <p role="timer" className="mt-4 text-6xl font-extrabold tabular-nums">{timeLeft(elapsed)}</p>
         <div aria-live="polite" className="mt-3 max-w-xs">
           <h2 className="text-2xl font-bold">{title}</h2>
           <p className="mt-1 text-lg">{line}</p>
         </div>
       </div>
 
-      {error && <p role="alert" className="mb-3 rounded-2xl bg-white px-4 py-3 font-semibold text-danger">{error}</p>}
+      {error && <p role="alert" className="mb-3 rounded-xl border-[2.5px] border-ink bg-white px-4 py-3 font-semibold text-danger">{error}</p>}
       <div className="flex flex-col gap-2">
         <button onClick={() => onAnswer("done")} className={main}>{ended ? "Finished it!" : "I'm done already"}</button>
         {ended && <button onClick={() => onAnswer("more")} className={second}>5 more minutes</button>}
         <button onClick={() => onAnswer("stop")} className={second}>{ended ? "Enough for today" : "Stop for today"}</button>
         {demo && !ended && (
-          <button onClick={() => setStartedAt(clock - (part === "start" ? FOCUS_MS / 2 : FOCUS_MS))} className="btn">
+          <button onClick={() => setStartedAt(clock - (part === "start" ? FOCUS_MS / 2 : FOCUS_MS))} className="btn btn-quiet text-current">
             Demo: skip ahead
           </button>
         )}

@@ -14,8 +14,8 @@ function Switch(props: { label: string; detail: string; on: boolean; disabled?: 
         <span className="block text-lg font-bold">{props.label}</span>
         <span className="block text-[0.9375rem] leading-snug text-muted">{props.detail}</span>
       </span>
-      <span className={`flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition-colors ${props.on ? "bg-leaf" : "bg-ink/30"}`}>
-        <span className={`size-6 rounded-full bg-white shadow transition-transform ${props.on ? "translate-x-6" : ""}`} />
+      <span className={`flex h-8 w-14 shrink-0 items-center rounded-full border-[2.5px] border-ink p-0.5 transition-colors ${props.on ? "bg-mint" : "bg-white"}`}>
+        <span className={`size-5.5 rounded-full border-2 border-ink transition-transform ${props.on ? "bg-white" : "bg-ink"} ${props.on ? "translate-x-6" : ""}`} />
       </span>
     </button>
   );
@@ -37,7 +37,7 @@ export function Settings({ voice, push, demo, onDemo }: Props) {
     <div className="flex flex-col gap-4">
       <Switch
         label="Notifications"
-        detail={push.error ?? PUSH_DETAIL[push.state]}
+        detail={push.busy && push.state === "off" ? "Turning on…" : (push.error ?? PUSH_DETAIL[push.state])}
         on={push.state === "on"}
         disabled={push.busy || (push.state !== "on" && push.state !== "off")}
         onToggle={() => void (push.state === "on" ? push.turnOff() : push.turnOn())}
@@ -55,7 +55,7 @@ export function Settings({ voice, push, demo, onDemo }: Props) {
         <p className="clear-both text-[0.9375rem] text-muted">Tap one to hear it. The text on screen stays in English.</p>
         <div className="mt-3 flex flex-col gap-2">
           {LANGUAGES.map(({ id, label, sample }) => (
-            <label key={id} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border px-4 py-3 transition-colors has-focus-visible:outline-3 ${voice.language === id ? "border-ink bg-lilac/60" : "border-line"}`}>
+            <label key={id} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-xl border-[2.5px] border-ink px-4 py-3 has-focus-visible:outline-3 ${voice.language === id ? "bg-lilac shadow-hard" : "bg-white"}`}>
               <input type="radio" name="voice-language" value={id} checked={voice.language === id} onChange={() => voice.setLanguage(id)} className="size-5 accent-ink" />
               <span>
                 <span className="block font-bold">{label}</span>

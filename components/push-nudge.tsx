@@ -12,12 +12,12 @@ export function PushNudge({ push }: { push: ReturnType<typeof usePush> }) {
   if (hidden || (push.state !== "off" && push.state !== "install")) return null;
   const install = push.state === "install";
   return (
-    <section className="card p-5">
+    <section className="card bg-mint p-5">
       <div className="flex gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-lilac"><BellIcon className="size-5" /></span>
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl border-[2.5px] border-ink bg-white"><BellIcon className="size-5" /></span>
         <div>
           <h2 className="font-bold">Get reminders when KaamAI is closed</h2>
-          <p className="text-[0.9375rem] text-muted">
+          <p className="text-[0.9375rem]">
             {install ? "On an iPhone, first tap Share, then Add to Home Screen. Open KaamAI from there and turn on notifications in Settings." : "I'll send a notification when it's time."}
           </p>
         </div>
@@ -30,7 +30,7 @@ export function PushNudge({ push }: { push: ReturnType<typeof usePush> }) {
             localStorage.setItem(KEY, "no");
             setHidden(true);
           }}
-          className="btn btn-soft flex-1"
+          className="btn flex-1"
         >
           {install ? "Got it" : "Not now"}
         </button>

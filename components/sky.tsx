@@ -14,10 +14,10 @@ export const skyPart = (now: number) => (now ? partOfDay(Number(HOUR.format(now)
 /** A quiet skyline of domes, towers and a temple. Windows light up after dark. */
 function Rooftops() {
   return (
-    <svg viewBox="0 0 400 130" preserveAspectRatio="xMidYMax slice" aria-hidden="true" className="rooftops absolute inset-x-0 bottom-0 h-32 w-full">
-      <path fill="var(--roof-far)" d="M0 130V72h22V54h22v18h16V46q0-4 4-4h16q4 0 4 4v26h16c0-17 13-25 22-33 9 8 22 16 22 33h20V58h26v14h14V42l12-9 12 9v30h22V52q0-4 4-4h20q4 0 4 4v20h18c0-14 10-20 17-26 7 6 17 12 17 26h70v58z" />
-      <path fill="var(--roof)" d="M0 130V86h32V74h26v12h12q2-14 14-14t14 14h22V70h34v16h12q4-20 14-26 6-6 7-17 1 11 7 17 10 6 14 26h16V78h28v8h12q2-15 15-15t15 15h16V68h28v18h18V76h30v10h40v44z" />
-      <g fill="var(--window)">{WINDOWS.map(([x, y]) => <rect key={`${x} ${y}`} x={x} y={y} width="3.5" height="4.5" rx="0.75" />)}</g>
+    <svg viewBox="0 0 400 130" preserveAspectRatio="xMidYMax slice" aria-hidden="true" className="rooftops absolute inset-x-0 -bottom-7 h-32 w-full stroke-ink" strokeWidth="2.5" strokeLinejoin="round">
+      <path fill="var(--roof-far)" d="M-5 130V72h22V54h22v18h16V46q0-4 4-4h16q4 0 4 4v26h16c0-17 13-25 22-33 9 8 22 16 22 33h20V58h26v14h14V42l12-9 12 9v30h22V52q0-4 4-4h20q4 0 4 4v20h18c0-14 10-20 17-26 7 6 17 12 17 26h70v58z" />
+      <path fill="var(--roof)" d="M-5 130V86h32V74h26v12h12q2-14 14-14t14 14h22V70h34v16h12q4-20 14-26 6-6 7-17 1 11 7 17 10 6 14 26h16V78h28v8h12q2-15 15-15t15 15h16V68h28v18h18V76h30v10h40v44z" />
+      <g fill="var(--window)">{WINDOWS.map(([x, y]) => <rect key={`${x} ${y}`} x={x} y={y} width="5" height="6" strokeWidth="1.5" />)}</g>
     </svg>
   );
 }
@@ -38,7 +38,7 @@ export function Sky({ now, title, mood, speaking, progress }: Props) {
   return (
     <header
       data-part={part}
-      className={`sky relative overflow-hidden px-6 pt-[max(1.25rem,env(safe-area-inset-top))] ${progress ? "sky-tall pb-28" : "pb-12"}`}
+      className={`sky relative overflow-hidden px-6 pt-[max(1.25rem,env(safe-area-inset-top))] ${progress ? "sky-tall pb-24" : "pb-5"}`}
     >
       {night && (
         <svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMin slice" aria-hidden="true" className="stars absolute inset-x-0 top-0 w-full" fill="#fff">
@@ -49,15 +49,15 @@ export function Sky({ now, title, mood, speaking, progress }: Props) {
       <div className={progress ? "sky-orb" : "absolute right-5 top-[max(1rem,env(safe-area-inset-top))] size-20"}>
         <Face mood={mood === "sleepy" && !night ? "calm" : mood} speaking={speaking} moon={night} />
       </div>
-      <p className="relative text-sm font-semibold">
+      <p className="relative text-sm font-bold">
         KaamAI
         {progress && now ? <span className="ml-2 inline-block border-l border-current/40 pl-2 font-medium leading-none">{DAY.format(now)}</span> : null}
       </p>
-      <h1 className={`relative mt-2 font-bold leading-[1.1] ${progress ? "min-h-[2lh] max-w-[9ch] text-[2.5rem]" : "max-w-[calc(100%-6rem)] text-[1.875rem]"}`}>{title}</h1>
+      <h1 className={`relative mt-2 font-extrabold leading-[1.05] ${progress ? "min-h-[2lh] max-w-[9ch] text-[2.5rem]" : "max-w-[calc(100%-6rem)] text-[1.875rem]"}`}>{title}</h1>
       {progress && progress.total > 0 && (
-        <p className="relative mt-3 inline-flex items-center gap-2 rounded-full bg-white/90 pb-1 pl-2 pr-4 pt-1.5 text-sm font-semibold text-ink">
+        <p className="relative mt-3 inline-flex items-center gap-2 rounded-lg border-[2.5px] border-ink bg-white pb-1 pl-2 pr-3 pt-1.5 text-sm font-bold text-ink shadow-hard">
           <svg viewBox="0 0 36 36" aria-hidden="true" className="-mt-1 size-6 -rotate-90 fill-none" strokeWidth="5">
-            <circle cx="18" cy="18" r="14" stroke="var(--color-line)" />
+            <circle cx="18" cy="18" r="14" stroke="#d9d4e3" />
             {progress.done > 0 && <circle cx="18" cy="18" r="14" stroke="var(--color-leaf)" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - progress.done / progress.total)} className="transition-[stroke-dashoffset] duration-500" />}
           </svg>
           {progress.done} of {progress.total} done

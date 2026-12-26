@@ -92,7 +92,7 @@ export function Contacts() {
       <p className="text-[0.9375rem] text-muted">KaamAI fills in the payment. You finish it in your own UPI app.</p>
       <ul className="mt-2">
         {contacts?.map((c) => (
-          <li key={c.id} className="flex items-center gap-3 border-b border-line py-2">
+          <li key={c.id} className="flex items-center gap-3 border-b-2 border-line py-2">
             <div className="min-w-0 flex-1">
               <p className="font-semibold [overflow-wrap:anywhere]">{c.name}</p>
               <p className="text-muted [overflow-wrap:anywhere]">{c.upiId}</p>
@@ -113,7 +113,7 @@ export function Contacts() {
             }}
           />
         ) : (
-          <button onClick={() => setAdding(true)} className="btn btn-soft w-full">
+          <button onClick={() => setAdding(true)} className="btn w-full">
             Add a contact
           </button>
         )}

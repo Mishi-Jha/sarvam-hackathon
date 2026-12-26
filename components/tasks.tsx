@@ -20,15 +20,15 @@ type ReminderProps = {
 export function ReminderCard({ task, faded, onAnswer, onAction, onStart }: ReminderProps) {
   const label = onAnswer ? "You've been putting this off" : faded ? "Still waiting for you" : "It's time for this";
   return (
-    <section className={`card p-5 transition-colors duration-700 ${faded ? "" : "bg-linear-to-br from-[#ffdf8c] to-[#ffc04d]"}`}>
+    <section className={`card p-5 transition-colors duration-700 ${faded ? "" : "bg-pink"}`}>
       <p className="text-sm font-semibold">{label}</p>
-      <h2 className="mt-0.5 text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{task.title}</h2>
+      <h2 className="mt-0.5 text-2xl font-extrabold leading-snug [overflow-wrap:anywhere]">{task.title}</h2>
       {onAnswer && (
         <>
           <p className="mt-3 text-muted">Say it out loud, or pick one:</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {QUICK_ANSWERS.map((answer) => (
-              <button key={answer} onClick={() => onAnswer(answer)} className="btn btn-soft btn-small">
+              <button key={answer} onClick={() => onAnswer(answer)} className="btn btn-small">
                 {answer}
               </button>
             ))}
@@ -40,10 +40,10 @@ export function ReminderCard({ task, faded, onAnswer, onAction, onStart }: Remin
         Let&apos;s do 5 minutes together
       </button>
       <div className="mt-2 flex flex-wrap gap-2">
-        <button onClick={() => onAction(task.id, "done")} className={`btn flex-1 ${faded ? "btn-soft" : "bg-white/60"}`}>
+        <button onClick={() => onAction(task.id, "done")} className="btn flex-1">
           Done
         </button>
-        <button onClick={() => onAction(task.id, "snooze")} className={`btn flex-1 ${faded ? "btn-soft" : "bg-white/60"}`}>
+        <button onClick={() => onAction(task.id, "snooze")} className="btn flex-1">
           In 1 hour
         </button>
       </div>
@@ -56,19 +56,19 @@ function Row({ task, now, onAction, onStart }: { task: TaskView; now: number; on
   const late = !done && task.due !== null && isLate(task.due, now);
   const hour = task.due?.slice(11, 13);
   return (
-    <li className="flex items-center gap-1 border-line pl-4 pr-2 not-first:border-t">
+    <li className="flex items-center gap-1 border-line pl-4 pr-2 not-first:border-t-2">
       <button
         onClick={() => onAction(task.id, done ? "undo" : "done")}
         aria-pressed={done}
         aria-label={`${task.title}: ${done ? "move back to the list" : "mark as done"}`}
         className="-ml-2.5 grid size-12 shrink-0 place-items-center"
       >
-        <span className={`grid size-7 place-items-center rounded-full border-2 ${done ? "border-leaf bg-leaf text-white" : "border-ink/25"}`}>
+        <span className={`grid size-7 place-items-center rounded-lg border-[2.5px] border-ink ${done ? "bg-mint" : "bg-white"}`}>
           {done && <CheckIcon className="size-4" />}
         </span>
       </button>
       <div className="min-w-0 flex-1 py-3">
-        <p className={`leading-snug [overflow-wrap:anywhere] ${done ? "text-muted line-through" : "font-semibold"}`}>{task.title}</p>
+        <p className={`leading-snug [overflow-wrap:anywhere] ${done ? "text-muted line-through" : "font-bold"}`}>{task.title}</p>
         {!done && task.due && (
           <p className={`flex items-center gap-1.5 text-[0.9375rem] ${late ? "font-semibold text-danger" : "text-muted"}`}>
             {hour && <span aria-hidden="true" data-part={partOfDay(Number(hour))} className="day-dot shrink-0" />}
@@ -78,7 +78,7 @@ function Row({ task, now, onAction, onStart }: { task: TaskView; now: number; on
       </div>
       {!done && (
         <button onClick={() => onStart(task.id)} aria-label={`${task.title}: do 5 minutes together`} className="grid size-12 shrink-0 place-items-center">
-          <span className="grid size-9 place-items-center rounded-full bg-mist"><PlayIcon className="size-4" /></span>
+          <span className="grid size-9 place-items-center rounded-lg border-2 border-ink bg-aqua"><PlayIcon className="size-4" /></span>
         </button>
       )}
     </li>
@@ -89,7 +89,7 @@ export function TaskGroup({ name, tasks, now, onAction, onStart }: { name: strin
   if (!tasks.length) return null;
   return (
     <section>
-      <h2 className="mb-2 flex items-baseline gap-2 px-1 text-lg font-bold">
+      <h2 className="mb-2 flex items-baseline gap-2 px-1 text-xl font-extrabold">
         {name} <span className="text-sm font-semibold text-muted">{tasks.length}</span>
       </h2>
       <ul className="card overflow-hidden">{tasks.map((t) => <Row key={t.id} task={t} now={now} onAction={onAction} onStart={onStart} />)}</ul>
