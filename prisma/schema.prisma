@@ -72,6 +72,8 @@ model AgentRun {
   status        RunStatus    @default(running)
   plan          Json?
   reply         String?
+  /// What the user wrote in, and so what the reply is in: en, hinglish or hi.
+  language      String       @default("en")
   error         String?
   llmCalls      Int          @default(0)
   /// Started from a photo, counted against the daily photo limits. The photo itself is not stored.

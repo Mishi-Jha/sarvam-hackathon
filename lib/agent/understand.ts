@@ -1,6 +1,8 @@
 import type { AssistantReply, ChatMessage, ChatTool, ToolCall } from "@/lib/sarvam/chat";
 import { resolveWhen, type Resolved } from "@/lib/dates/resolve";
 import type { When } from "@/lib/dates/when";
+import type { Language } from "@/lib/language/detect";
+import { phrases } from "@/lib/language/phrases";
 import { registry, toolDefinitions } from "@/lib/tools/registry";
 import { systemPrompt } from "./prompt";
 
@@ -21,8 +23,6 @@ export type Understanding = {
   /** True when both attempts failed validation, so the user must be asked. */
   failed: boolean;
 };
-
-const FALLBACK = "I didn't get that. Could you say it another way?";
 
 type Checked = { ok: true; call: PlannedCall } | { ok: false; error: string };
 
@@ -49,13 +49,13 @@ function check(call: ToolCall, now: Date): Checked {
 }
 
 export type Turn = { role: "user" | "assistant"; content: string };
-type Input = { turns: Turn[]; now: Date; chat: Chat; tasks?: string[]; contacts?: string[] };
+type Input = { turns: Turn[]; now: Date; chat: Chat; tasks?: string[]; contacts?: string[]; /** To answer in. */ language?: Language };
 
 /** Conversation -> validated tool calls. Nothing is executed here. */
-export async function understand({ turns, now, chat, tasks, contacts }: Input): Promise<Understanding> {
+export async function understand({ turns, now, chat, tasks, contacts, language }: Input): Promise<Understanding> {
   const tools = toolDefinitions();
   const messages: ChatMessage[] = [
-    { role: "system", content: systemPrompt(now, tasks, contacts) },
+    { role: "system", content: systemPrompt(now, tasks, contacts, language) },
     ...turns,
   ];
 
@@ -80,5 +80,5 @@ export async function understand({ turns, now, chat, tasks, contacts }: Input): 
       }),
     );
   }
-  return { calls: [], reply: FALLBACK, retried: true, failed: true };
+  return { calls: [], reply: phrases(language ?? "en").fallback, retried: true, failed: true };
 }

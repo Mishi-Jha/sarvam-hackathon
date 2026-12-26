@@ -1,6 +1,8 @@
 import { isDeadline } from "@/lib/dates/reminder";
 import type { AskReason } from "@/lib/dates/resolve";
 import type { When } from "@/lib/dates/when";
+import type { Language } from "@/lib/language/detect";
+import { phrases } from "@/lib/language/phrases";
 import { registry } from "@/lib/tools/registry";
 import { findContact, type Contact } from "@/lib/upi/upi";
 import type { PlannedCall } from "./understand";
@@ -34,20 +36,22 @@ function findTask(reference: string, tasks: OpenTask[]): OpenTask[] {
   });
 }
 
-function askWhen(reason: AskReason, title: string, when: When): Question {
+/** The buttons stay in English, like the rest of the app. */
+function askWhen(reason: AskReason, title: string, when: When, language: Language): Question {
+  const say = phrases(language);
   switch (reason) {
     case "kal_parso_direction":
       return when.day === "parso"
-        ? { text: `"${title}": did you mean the day after tomorrow or the day before yesterday?`, options: ["Day after tomorrow", "Day before yesterday"] }
-        : { text: `"${title}": did you mean tomorrow or yesterday?`, options: ["Tomorrow", "Yesterday"] };
+        ? { text: say.parso(title), options: ["Day after tomorrow", "Day before yesterday"] }
+        : { text: say.kal(title), options: ["Tomorrow", "Yesterday"] };
     case "in_past":
-      return { text: `"${title}": that time has passed. When should it be?`, options: ["Today", "Tomorrow", "Keep it without a date"] };
+      return { text: say.past(title), options: ["Today", "Tomorrow", "Keep it without a date"] };
     case "unsure":
-      return { text: `"${title}": should I go with "${when.phrase}"?`, options: ["Yes, that works", "Keep it without a time"] };
+      return { text: say.unsure(title, when.phrase), options: ["Yes, that works", "Keep it without a time"] };
     case "invalid_date":
-      return { text: `"${title}": that date doesn't exist. What's the right one?`, options: [] };
+      return { text: say.badDate(title), options: [] };
     case "vague":
-      return { text: `"${title}": which day?`, options: ["Today", "Tomorrow", "Keep it without a date"] };
+      return { text: say.whichDay(title), options: ["Today", "Tomorrow", "Keep it without a date"] };
   }
 }
 
@@ -56,7 +60,9 @@ export function buildPlan(
   calls: PlannedCall[],
   tasks: OpenTask[],
   contacts: Contact[] = [],
+  language: Language = "en",
 ): { plan: PlanItem[]; question: Question | null } {
+  const say = phrases(language);
   const plan: PlanItem[] = [];
   for (const { tool: name, args, due } of calls) {
     const tool = registry.get(name)!;
@@ -64,12 +70,12 @@ export function buildPlan(
 
     if (typeof args.task === "string") {
       if (!tasks.length) {
-        return { plan: [], question: { text: "You have no open tasks yet. Want to add one?", options: [] } };
+        return { plan: [], question: { text: say.noTasks, options: [] } };
       }
       const found = findTask(args.task, tasks);
       if (found.length !== 1) {
         const choices = (found.length ? found : tasks).slice(0, 4).map((t) => t.title);
-        return { plan: [], question: { text: "Which task do you mean?", options: [...new Set(choices)] } };
+        return { plan: [], question: { text: say.whichTask, options: [...new Set(choices)] } };
       }
       target = found[0];
     }
@@ -79,18 +85,17 @@ export function buildPlan(
       const spoken = String(args.contact);
       const { found, sure } = findContact(spoken, contacts);
       if (!found.length) {
-        const text = `I don't have a UPI ID for ${spoken}. Add it once and I'll remember it.`;
-        return { plan: [], question: { text, options: [], addContact: spoken.slice(0, 60) } };
+        return { plan: [], question: { text: say.noUpi(spoken), options: [], addContact: spoken.slice(0, 60) } };
       }
       if (!sure) {
-        return { plan: [], question: { text: "Who do you want to pay?", options: [...found.slice(0, 4).map((c) => c.name), "Someone else"] } };
+        return { plan: [], question: { text: say.whoToPay, options: [...found.slice(0, 4).map((c) => c.name), "Someone else"] } };
       }
       payee = found[0];
     }
 
     const title = String(payee?.name ?? target?.title ?? args.title ?? "Your tasks");
     if (due && !due.ok) {
-      return { plan: [], question: askWhen(due.reason, title, args.when as When) };
+      return { plan: [], question: askWhen(due.reason, title, args.when as When, language) };
     }
     plan.push({
       tool: name,

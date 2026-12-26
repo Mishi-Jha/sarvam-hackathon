@@ -1,10 +1,9 @@
 import { partOfDay, type PartOfDay } from "@/lib/dates/part-of-day";
+import type { Language } from "@/lib/language/detect";
+import { phrases } from "@/lib/language/phrases";
 import { PATTERN, RULES, type Reason } from "./rules";
 
 export type Pattern = { count: number; time: string; message: string };
-
-const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th"}`;
-const NAMES: Partial<Record<Reason, string>> = { boring: "it's boring", no_time: "you have no time" };
 
 /** The part of the day that appears most, or null when there is too little to go on. */
 function usual(hours: number[], atLeast: number): PartOfDay | null {
@@ -19,20 +18,19 @@ function usual(hours: number[], atLeast: number): PartOfDay | null {
  * ignoredHours: when the reminders behind this reason came, including this one.
  * finishedHours: when the user ticked tasks off lately.
  */
-export function findPattern(reason: Reason, ignoredHours: number[], finishedHours: number[]): Pattern | null {
+export function findPattern(reason: Reason, ignoredHours: number[], finishedHours: number[], language: Language = "en"): Pattern | null {
   const count = ignoredHours.length;
   if (!RULES[reason].tryAnotherTime || count < PATTERN.repeats) return null;
   const ignored = usual(ignoredHours, 2);
   const finished = usual(finishedHours, PATTERN.finished);
-  const opening = `That's the ${ordinal(count)} time you've said ${NAMES[reason]}.`;
+  const say = phrases(language);
+  const opening = say.again(count, reason === "no_time" ? "no_time" : "boring");
 
   // Suggesting the time that keeps failing would show nothing was learned.
   if (finished && finished !== ignored) {
-    const when = finished === "night" ? "at night" : `in the ${finished}`;
-    return { count, time: PATTERN.times[finished], message: `${opening} You finish most things ${when}, so let's try then.` };
+    return { count, time: PATTERN.times[finished], message: `${opening} ${say.finishesThen(finished)}` };
   }
   if (!ignored) return null;
   const next = ignored === "morning" ? "evening" : "morning";
-  const failing = ignored === "night" ? "Night" : ignored[0].toUpperCase() + ignored.slice(1);
-  return { count, time: PATTERN.times[next], message: `${opening} ${failing} reminders aren't working, so let's try the ${next}.` };
+  return { count, time: PATTERN.times[next], message: `${opening} ${say.tryInstead(ignored, next)}` };
 }

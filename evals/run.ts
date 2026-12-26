@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { understand, type Chat } from "@/lib/agent/understand";
+import { detectLanguage } from "@/lib/language/detect";
 import { CHAT_MODEL, chatWithTools } from "@/lib/sarvam/chat";
 import { casesSchema, describeExpected, score, type EvalCase, type Score } from "./score";
 
@@ -30,6 +31,7 @@ async function runCase(test: EvalCase): Promise<Row> {
       turns: [{ role: "user", content: test.input }],
       now: new Date(test.now),
       tasks: test.tasks,
+      language: detectLanguage(test.input),
       chat,
     });
     return { test, score: score(test, result), retried: result.retried, ms: Date.now() - start };

@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { dueFromDb } from "@/lib/dates/due";
 import { openFocus } from "@/lib/focus/service";
+import { LANGUAGES } from "@/lib/language/detect";
 import type { MessageView, PaymentView, TaskList, TaskView } from "@/lib/runs/types";
 import { currentSession } from "@/lib/session";
 import { upiLink } from "@/lib/upi/upi";
@@ -28,10 +29,12 @@ export async function GET() {
     include: { task: { select: { title: true } } },
     orderBy: { createdAt: "asc" },
   });
+  const runs = await db().agentRun.findMany({ where: { id: { in: messages.map((m) => m.runId) } }, select: { id: true, language: true } });
+  const languageOf = (runId: string) => LANGUAGES.find((l) => l === runs.find((r) => r.id === runId)?.language) ?? "en";
   return Response.json({
     focus: await openFocus(sessionId),
     messages: messages.map((m): MessageView => ({
-      id: m.id, runId: m.runId, to: m.to, text: m.text, task: m.task.title, status: m.status === "opened" ? "opened" : "prepared",
+      id: m.id, runId: m.runId, to: m.to, text: m.text, task: m.task.title, status: m.status === "opened" ? "opened" : "prepared", language: languageOf(m.runId),
     })),
     payments: payments.map((p): PaymentView => ({
       id: p.id,

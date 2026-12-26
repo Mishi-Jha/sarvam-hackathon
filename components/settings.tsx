@@ -52,7 +52,7 @@ export function Settings({ voice, push, demo, onDemo }: Props) {
 
       <fieldset disabled={!voice.enabled} className="card p-5 disabled:opacity-50">
         <legend className="float-left text-lg font-bold">Ishita speaks in</legend>
-        <p className="clear-both text-[0.9375rem] text-muted">Tap one to hear it. The text on screen stays in English.</p>
+        <p className="clear-both text-[0.9375rem] text-muted">For reminders, your week and replies in English. Tap one to hear it.</p>
         <div className="mt-3 flex flex-col gap-2">
           {LANGUAGES.map(({ id, label, sample }) => (
             <label key={id} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-xl border-[2.5px] border-ink px-4 py-3 has-focus-visible:outline-3 ${voice.language === id ? "bg-lilac shadow-hard" : "bg-white"}`}>
@@ -68,7 +68,7 @@ export function Settings({ voice, push, demo, onDemo }: Props) {
 
       <section className="card p-5">
         <h2 className="text-lg font-bold">You can speak in</h2>
-        <p className="text-[0.9375rem] text-muted">Hindi, Hinglish or English, whichever voice you choose.</p>
+        <p className="text-[0.9375rem] text-muted">Hindi, Hinglish or English. Ishita answers in the same one.</p>
       </section>
 
       <Contacts />

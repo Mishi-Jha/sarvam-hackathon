@@ -86,7 +86,8 @@ it from WhatsApp or any other app. KaamAI never sends anything, and counts it as
 | Sarvam 105B (`sarvam-105b`) | Splits messages into tasks, picks tools, works out why a task is ignored, and drafts the message you're avoiding | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Working |
 | Saaras (`saaras:v4`, `codemix`) | Turns recordings into text, keeping English words in English | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 | Bulbul (`bulbul:v4-flash`) | Speaks replies, reminders, the "what's stopping you?" question, the 5-minute session and the weekly recap | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
-| Mayura (`mayura:v1`, `code-mixed`) | Turns the English reply into everyday Hindi when the user picks the Hindi voice | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
+| Transliterate | Respells a Hinglish reply in Devanagari, so Bulbul pronounces it like Hindi | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
+| Mayura (`mayura:v1`, `code-mixed`) | Turns English text, such as reminders, into everyday Hindi when the user picks the Hindi voice | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 | Document AI, Extract (`sarvam-vision-v1`) | Reads a photo of a notice, assignment or bill into tasks, amounts and printed dates | [lib/sarvam/documents.ts](lib/sarvam/documents.ts) | Working |
 
 ## How understanding works
@@ -122,8 +123,9 @@ photo -> Sarvam Vision -> readPage -> the same approve and act steps
   listens, thinks, talks, worries about an ignored task and cheers when you finish one.
 - [lib/push/reminders.ts](lib/push/reminders.ts) queues each reminder in Vercel Queues with a delay, and checks the
   task again before showing it, so a finished or moved task stays quiet. The push keys are made on first use.
-- The app's text is in English. You can speak Hindi, Hinglish or English, and choose in Settings whether replies
-  are spoken in English or Hindi. Task titles stay in your own words.
+- Ishita answers in the language you use: Hindi, Hinglish or English. [lib/language/detect.ts](lib/language/detect.ts)
+  works out which, and [lib/language/phrases.ts](lib/language/phrases.ts) holds the lines the app writes itself. Buttons,
+  reminders and My Week are in English, and Settings picks whether those are spoken in English or Hindi.
 - Recordings are sent to Sarvam and not stored. The speech routes only read out saved replies, so nobody can
   use them as a free voice API.
 - Photos are made smaller in the browser, which also removes hidden data such as the location. KaamAI doesn't store

@@ -3,7 +3,9 @@ import { Command } from "@langchain/langgraph";
 import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { levelOf } from "@/lib/escalation/level";
-import { REASONS, RULES } from "@/lib/escalation/rules";
+import { QUICK_ANSWERS, REASONS, RULES } from "@/lib/escalation/rules";
+import { detectLanguage } from "@/lib/language/detect";
+import { phrases } from "@/lib/language/phrases";
 import { PAGE_SCHEMA, readPage } from "@/lib/photo/page";
 import { extractFromPhoto } from "@/lib/sarvam/documents";
 import { agentGraph, type Approval, type Pause } from "@/lib/agent/graph";
@@ -39,9 +41,11 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
   try {
     const state = await agentGraph().invoke(input, { configurable: { thread_id: runId } });
     const pause = (state as { __interrupt__?: { value: Pause }[] }).__interrupt__?.[0]?.value;
+    const language = state.language ?? "en";
+    const say = phrases(language);
 
     if (pause?.kind === "question") {
-      await db().agentRun.update({ where: { id: runId }, data: { status: "needs_answer", reply: pause.question.text } });
+      await db().agentRun.update({ where: { id: runId }, data: { status: "needs_answer", language, reply: pause.question.text } });
       return { id: runId, status: "needs_answer", question: pause.question };
     }
     if (pause?.kind === "approval") {
@@ -49,7 +53,8 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
         where: { id: runId },
         data: {
           status: "needs_approval",
-          reply: `${pause.message ?? "Your plan is ready."} Does this look right?`,
+          language,
+          reply: `${pause.message ?? say.planReady} ${say.look}`,
           plan: JSON.parse(JSON.stringify(pause.plan)),
         },
       });
@@ -60,12 +65,12 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
         status: typeof args.status === "string" ? args.status : null,
         newTitle: tool === "update_task" && typeof args.title === "string" ? args.title : null,
       }));
-      return { id: runId, status: "needs_approval", plan, message: pause.message };
+      return { id: runId, status: "needs_approval", plan, message: pause.message, ask: say.look };
     }
-    const reply = state.reply ?? "Done.";
+    const reply = state.reply ?? say.done;
     // An approved plan keeps its items; a rejected one is emptied.
     const status = state.plan.length ? "done" : "rejected";
-    await db().agentRun.update({ where: { id: runId }, data: { status, reply } });
+    await db().agentRun.update({ where: { id: runId }, data: { status, reply, language } });
     return { id: runId, status: "done", reply, startTaskId: await smallStepToStart(runId) };
   } catch (error) {
     const code = (error as { statusCode?: number }).statusCode;
@@ -81,7 +86,7 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
 export async function startRun(sessionId: string, input: string): Promise<RunView> {
   await checkLimits(sessionId);
   const run = await db().agentRun.create({ data: { sessionId, input } });
-  return advance(run.id, { runId: run.id, sessionId, turns: [{ role: "user", content: input }] });
+  return advance(run.id, { runId: run.id, sessionId, language: detectLanguage(input), turns: [{ role: "user", content: input }] });
 }
 
 /** Reading a page is a paid call too, with its own daily limits. */
@@ -120,7 +125,9 @@ export async function startBlockerRun(sessionId: string, taskId: string, input: 
   }
   await checkLimits(sessionId);
   const run = await db().agentRun.create({ data: { sessionId, input, blockedTaskId: taskId, ignoredAt: task.remindAt } });
-  return advance(run.id, { runId: run.id, sessionId, blockedTaskId: taskId, turns: [{ role: "user", content: input }] });
+  // The tappable answers are in English, so the task's own words say more about the user.
+  const language = detectLanguage(QUICK_ANSWERS.includes(input) ? task.title : input);
+  return advance(run.id, { runId: run.id, sessionId, blockedTaskId: taskId, language, turns: [{ role: "user", content: input }] });
 }
 
 export async function resumeRun(

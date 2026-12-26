@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { levelOf, type Level } from "@/lib/escalation/level";
+import { phrases } from "@/lib/language/phrases";
 import type { RecapView } from "@/lib/recap/recap";
 import type { DemoAction, FocusAction, FocusView, MessageAction, MessageView, PaymentAction, PaymentView, RunView, TaskAction, TaskList, TaskView } from "@/lib/runs/types";
 import { api, json } from "./api";
@@ -265,9 +266,9 @@ export function KaamApp() {
       const reply = {
         opened: null,
         not_sent: null,
-        sent: "That was the hard part, and you did it. What's left can wait until tomorrow.",
-        finished: "You sent it, and the task is done. That took courage!",
-        cancelled: "Okay, that message is thrown away.",
+        sent: phrases(message.language).sent,
+        finished: phrases(message.language).sentAndDone,
+        cancelled: phrases(message.language).thrownAway,
       }[action];
       if (!reply) return;
       setSaid(null);
@@ -525,7 +526,7 @@ export function KaamApp() {
           {deciding && (
             <div className="pb-3">
               {run.message && <p className="[overflow-wrap:anywhere]">{run.message}</p>}
-              <h2 className="text-lg font-bold">Does this look right?</h2>
+              <h2 className="text-lg font-bold">{run.ask}</h2>
             </div>
           )}
           {busy && <p className="thinking pb-3 text-lg font-semibold">{BUSY[busy]}</p>}

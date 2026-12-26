@@ -1,3 +1,5 @@
+import type { Language } from "@/lib/language/detect";
+
 /** Shapes shared by the API and the browser. No server code here. */
 export type PlanItemView = {
   tool: string;
@@ -15,7 +17,7 @@ export type PlanItemView = {
 
 export type RunView =
   | { id: string; status: "needs_answer"; question: { text: string; options: string[]; addContact?: string } }
-  | { id: string; status: "needs_approval"; plan: PlanItemView[]; message: string | null }
+  | { id: string; status: "needs_approval"; plan: PlanItemView[]; message: string | null; /** "Does this look right?" in the user's language. */ ask: string }
   | { id: string; status: "done"; reply: string; /** A small step that was just saved, to start right away. */ startTaskId?: string };
 
 export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null; remindAt: string | null };
@@ -34,7 +36,7 @@ export type PaymentView = {
 export type PaymentAction = "opened" | "paid" | "not_paid" | "cancelled";
 
 /** An approved message that the user has not said they sent. */
-export type MessageView = { id: string; runId: string; to: string; text: string; task: string; status: "prepared" | "opened" };
+export type MessageView = { id: string; runId: string; to: string; text: string; task: string; status: "prepared" | "opened"; language: Language };
 /** finished: sent, and that completes the task too. */
 export type MessageAction = "opened" | "sent" | "finished" | "not_sent" | "cancelled";
 

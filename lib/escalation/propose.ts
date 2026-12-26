@@ -2,6 +2,8 @@ import type { OpenTask, PlanItem, Question } from "@/lib/agent/plan";
 import { istNow } from "@/lib/dates/format";
 import { reminderFor } from "@/lib/dates/reminder";
 import { resolveWhen } from "@/lib/dates/resolve";
+import type { Language } from "@/lib/language/detect";
+import { phrases } from "@/lib/language/phrases";
 import type { Diagnosis } from "./diagnose";
 import { CHECK_IN_MINUTES, ORIGINAL_REMINDER_AT, RULES } from "./rules";
 
@@ -32,6 +34,7 @@ export function propose(
   alreadyAsked: boolean,
   /** A better time of day for the original task, when a pattern was found. */
   betterTime: string = ORIGINAL_REMINDER_AT,
+  language: Language = "en",
 ): { plan: PlanItem[]; question: Question | null } {
   if (diagnosis.action !== "keep") {
     const status = diagnosis.action === "done" ? "done" : "cancelled";
@@ -59,7 +62,9 @@ export function propose(
   if (theirTime) {
     return { plan: [item("set_reminder", task, { task: task.title }, theirTime)], question: null };
   }
-  if (rule.askFirst && !alreadyAsked) return { plan: [], question: rule.askFirst };
+  if (rule.askFirst && !alreadyAsked) {
+    return { plan: [], question: { text: phrases(language).stillImportant, options: rule.askFirst } };
+  }
 
   const plan: PlanItem[] = [];
   let lastDay = today;

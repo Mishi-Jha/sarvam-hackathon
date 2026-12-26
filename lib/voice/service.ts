@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import type { Language } from "@/lib/language/detect";
 import { friendly, RunError } from "@/lib/runs/errors";
 import { DAY_MS, limit } from "@/lib/runs/limits";
 import { speak, transcribe, VOICE_LANGUAGES, type VoiceLanguage } from "@/lib/sarvam/speech";
@@ -36,9 +37,10 @@ export function languageOf(request: Request): VoiceLanguage {
   return VOICE_LANGUAGES.find((l) => l === lang) ?? "en";
 }
 
-export async function say(sessionId: string, text: string, language: VoiceLanguage): Promise<Response> {
+/** written is the language of the text. voice is what the user picked for text in English. */
+export async function say(sessionId: string, text: string, voice: VoiceLanguage, written: Language = "en"): Promise<Response> {
   await spend(sessionId, "speak");
-  const audio = await speak(text, language).catch((error) => {
+  const audio = await speak(text, voice, written).catch((error) => {
     console.error("speak failed", (error as Error).message);
     throw friendly(error);
   });

@@ -30,8 +30,8 @@ type Rule = {
   tryAnotherTime?: boolean;
   /** When the small task is due: minutes from now, or the next time the clock shows this. */
   start: { inMinutes: number } | { at: string };
-  /** Asked once before suggesting anything. */
-  askFirst: { text: string; options: string[] } | null;
+  /** When set, asks once if the task still matters before suggesting anything. These are the answers to tap. */
+  askFirst: string[] | null;
 };
 
 export const RULES: Record<Reason, Rule> = {
@@ -66,7 +66,7 @@ export const RULES: Record<Reason, Rule> = {
     means: "Anything else, such as not feeling like it, waiting for someone, or no clear reason. 'Pata nahi, bas aise hi' (don't know, just because) is this.",
     smallStep: null,
     start: { inMinutes: 5 },
-    askFirst: { text: "That's okay. Is this still important to you?", options: ["Yes, move it to tomorrow", "No, drop it"] },
+    askFirst: ["Yes, move it to tomorrow", "No, drop it"],
   },
 };
 

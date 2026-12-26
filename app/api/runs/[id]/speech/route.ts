@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { LANGUAGES } from "@/lib/language/detect";
 import { RunError } from "@/lib/runs/errors";
 import { respond } from "@/lib/runs/http";
 import { currentSession } from "@/lib/session";
@@ -13,6 +14,6 @@ export function GET(request: Request, { params }: { params: Promise<{ id: string
     const run =
       id.success && sessionId ? await db().agentRun.findFirst({ where: { id: id.data, sessionId } }) : null;
     if (!run?.reply) throw new RunError(404, "There is nothing to say yet.");
-    return say(run.sessionId, run.reply, languageOf(request));
+    return say(run.sessionId, run.reply, languageOf(request), LANGUAGES.find((l) => l === run.language));
   });
 }
