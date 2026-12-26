@@ -72,7 +72,7 @@ export function FocusScreen({ focus, now, demo, speaking, error, onSpeak, onAnsw
 
       <div className="flex flex-1 flex-col items-center justify-center py-6">
         <div className="relative size-52">
-          <svg viewBox="0 0 120 120" aria-hidden="true" className="absolute inset-0 -rotate-90">
+          <svg viewBox="0 0 120 120" aria-hidden="true" className="absolute inset-0 -rotate-90 overflow-visible">
             <circle cx="60" cy="60" r="56" fill="none" stroke="var(--color-ink)" strokeWidth="9" />
             <circle
               cx="60" cy="60" r="56" fill="none" stroke="var(--color-mint)" strokeWidth="4.5"
