@@ -8,9 +8,9 @@ Built for the Sarvam Year-End Hackathon (track: Stop Procrastinating).
 - **Demo:** https://kaamai-app.vercel.app
 - **Video:** coming soon
 
-| Say it, check the plan | Or snap a notice | Ignore it, and the app goes grey | Get a smaller step | Do it together | Pay with your approval |
-|---|---|---|---|---|---|
-| ![A plan with two tasks to approve](docs/screenshots/plan.png) | ![Three tasks with dates read from a photo of a college notice](docs/screenshots/photo.png) | ![The grey app asking what is stopping you](docs/screenshots/ignored.png) | ![A 5 minute version of the ignored task](docs/screenshots/change.png) | ![A five minute session with Ishita](docs/screenshots/together.png) | ![A payment showing the payee, UPI ID and amount](docs/screenshots/payment.png) |
+| Say it, check the plan | Or snap a notice | Ignore it, and the app goes grey | Get a smaller step | Do it together | Pay with your approval | Look back at your week |
+|---|---|---|---|---|---|---|
+| ![A plan with two tasks to approve](docs/screenshots/plan.png) | ![Three tasks with dates read from a photo of a college notice](docs/screenshots/photo.png) | ![The grey app asking what is stopping you](docs/screenshots/ignored.png) | ![A 5 minute version of the ignored task](docs/screenshots/change.png) | ![A five minute session with Ishita](docs/screenshots/together.png) | ![A payment showing the payee, UPI ID and amount](docs/screenshots/payment.png) | ![The weekly recap: boredom was the most common reason](docs/screenshots/recap.png) |
 
 ## The problem
 
@@ -38,6 +38,10 @@ the small step does not hide the real work. The timing and all five rules are in
 **It learns.** Each reason is saved. The third time you say "boring", Ishita points it out and suggests another
 time of day, based on when your reminders get ignored and when you finish things:
 [lib/escalation/pattern.ts](lib/escalation/pattern.ts).
+
+**It looks back with you.** On Sundays, or any time from the Tasks page, Ishita tells you what stopped you most in the
+last 7 days, what worked, and one thing to try next. It is counted from what you did, in code, so nothing is made up:
+[lib/recap/recap.ts](lib/recap/recap.ts).
 
 **It helps while you work.** "Let's do 5 minutes together" starts a short session on any task. Ishita starts with
 you, checks in by voice halfway, then asks how it went: [components/focus-screen.tsx](components/focus-screen.tsx).
@@ -81,7 +85,7 @@ it from WhatsApp or any other app. KaamAI never sends anything, and counts it as
 |---|---|---|---|
 | Sarvam 105B (`sarvam-105b`) | Splits messages into tasks, picks tools, works out why a task is ignored, and drafts the message you're avoiding | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Working |
 | Saaras (`saaras:v4`, `codemix`) | Turns recordings into text, keeping English words in English | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
-| Bulbul (`bulbul:v4-flash`) | Speaks replies, reminders, the "what's stopping you?" question and the 5-minute session | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
+| Bulbul (`bulbul:v4-flash`) | Speaks replies, reminders, the "what's stopping you?" question, the 5-minute session and the weekly recap | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 | Mayura (`mayura:v1`, `code-mixed`) | Turns the English reply into everyday Hindi when the user picks the Hindi voice | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 | Document AI, Extract (`sarvam-vision-v1`) | Reads a photo of a notice, assignment or bill into tasks, amounts and printed dates | [lib/sarvam/documents.ts](lib/sarvam/documents.ts) | Working |
 
@@ -175,4 +179,5 @@ The app runs on Vercel with a Neon Postgres database, both in Singapore, the clo
 - Tested in Chrome, and without voice in Safari's engine. The mic and voice are not tested on an iPhone yet.
 - One photo at a time, and no PDFs yet. Tested on clean and slightly tilted sample pages, not on real handwriting or
   crumpled paper, so check the dates before you approve.
+- The weekly recap can't know why something worked. It counts what you finished after each suggestion.
 - "Next month", "weekend" and other vague dates make the app ask instead of guessing.
