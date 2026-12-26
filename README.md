@@ -66,8 +66,8 @@ it from WhatsApp or any other app. KaamAI never sends anything, and counts it as
 ## Where Sarvam is used
 
 | Product | Job | Code | Status |
-|---|---|---|---|---|
-| Sarvam 105B (`sarvam-105b`) | Splits messages into tasks, picks tools, and works out why a task is ignored, and drafts the message you're avoiding | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Working |
+|---|---|---|---|
+| Sarvam 105B (`sarvam-105b`) | Splits messages into tasks, picks tools, works out why a task is ignored, and drafts the message you're avoiding | [lib/sarvam/chat.ts](lib/sarvam/chat.ts) | Working |
 | Saaras (`saaras:v4`, `codemix`) | Turns recordings into text, keeping English words in English | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 | Bulbul (`bulbul:v4-flash`) | Speaks replies, reminders, the "what's stopping you?" question and the 5-minute session | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
 | Mayura (`mayura:v1`, `code-mixed`) | Turns the English reply into everyday Hindi when the user picks the Hindi voice | [lib/sarvam/speech.ts](lib/sarvam/speech.ts) | Working |
