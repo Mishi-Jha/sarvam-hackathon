@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { treatLine } from "./habits";
+import { momentsFor, treatLine } from "./habits";
+
+describe("momentsFor", () => {
+  it("fits the time of the reminder", () => {
+    expect(momentsFor("2026-12-28T09:00")).toContain("Breakfast");
+    expect(momentsFor("2026-12-28T13:00")).toContain("Lunch");
+    expect(momentsFor("2026-12-28T21:00")).toContain("Dinner");
+    expect(momentsFor(null)).toHaveLength(3);
+  });
+});
 
 describe("treatLine", () => {
   it("answers in the language of the task", () => {

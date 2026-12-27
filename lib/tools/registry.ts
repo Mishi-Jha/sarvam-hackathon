@@ -9,7 +9,7 @@ import type { Contact } from "@/lib/upi/upi";
 export type ToolContext = { sessionId: string; runId: string };
 
 /** A validated call whose date and target task have been worked out in code. */
-export type ResolvedCall<Args> = { args: Args; due: string | null; taskId: string | null; remindAt: string | null; payee: Contact | null; repeat: string | null; reward: string | null };
+export type ResolvedCall<Args> = { args: Args; due: string | null; taskId: string | null; remindAt: string | null; payee: Contact | null; repeat: string | null; reward: string | null; after: string | null };
 
 export type Tool<S extends z.ZodType = z.ZodType> = {
   name: string;
@@ -44,9 +44,9 @@ const tools: Tool[] = [
       repeat_on: z.array(z.enum(WEEKDAYS)).max(7).optional().describe("For weekly: every weekday they named. Monday to Friday for 'weekdays'"),
     }),
     requiresApproval: true,
-    execute: ({ args, due, remindAt, repeat, reward }, { sessionId }) =>
+    execute: ({ args, due, remindAt, repeat, reward, after }, { sessionId }) =>
       db().task.create({
-        data: { sessionId, title: args.title, reward, repeat: due && repeat, ...dueToDb(due), remindAt: dueToDb(remindAt).dueAt },
+        data: { sessionId, title: args.title, reward, after, repeat: due && repeat, ...dueToDb(due), remindAt: dueToDb(remindAt).dueAt },
       }),
   }),
   defineTool({
@@ -107,11 +107,11 @@ const tools: Tool[] = [
       "Set or change the reminder time of a task that ALREADY exists. For something new, use create_task with 'when'.",
     schema: z.strictObject({ task: taskRef, when: whenSchema }),
     requiresApproval: true,
-    execute: async ({ taskId, remindAt }, { sessionId }) => {
+    execute: async ({ taskId, remindAt, after }, { sessionId }) => {
       if (!taskId || !remindAt) throw new Error("No matching task or time.");
       const { count } = await db().task.updateMany({
         where: { id: taskId, sessionId, status: "pending" },
-        data: { remindAt: dueToDb(remindAt).dueAt },
+        data: { remindAt: dueToDb(remindAt).dueAt, after: after ?? undefined },
       });
       if (!count) throw new Error("The task is no longer pending.");
       return { taskId, remindAt };

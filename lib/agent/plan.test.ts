@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlan } from "./plan";
+import { buildPlan, needsMoment, type PlanItem } from "./plan";
 
 const tasks = [
   { id: "a", title: "Megha के लिए gift लेना" },
@@ -7,6 +7,20 @@ const tasks = [
   { id: "c", title: "Paani ka bill" },
 ];
 const done = (task: string) => [{ tool: "update_task", args: { task, status: "done" }, due: null }];
+
+describe("needsMoment", () => {
+  const plan = (...tools: string[]) => tools.map((tool) => ({ tool }) as PlanItem);
+  it("asks about a single new task, not a list", () => {
+    expect(needsMoment(plan("create_task"), false)).toBe(0);
+    expect(needsMoment(plan("create_task", "create_task"), false)).toBe(-1);
+    expect(needsMoment(plan("prepare_upi"), false)).toBe(-1);
+  });
+  it("asks about the ignored task, not the small step or a check-in", () => {
+    expect(needsMoment(plan("create_task", "set_reminder"), true)).toBe(1);
+    expect(needsMoment(plan("draft_message", "set_reminder"), true)).toBe(-1);
+    expect(needsMoment(plan("update_task"), true)).toBe(-1);
+  });
+});
 
 describe("buildPlan", () => {
   it("finds the task the user means", () => {

@@ -23,6 +23,8 @@ export type PlanItem = {
   requiresApproval: boolean;
   /** Who to pay. Always a saved contact. */
   payee: Contact | null;
+  /** What the user will do it right after. */
+  after?: string | null;
   /** The treat the user picked for finishing it. */
   reward?: string | null;
   note: string | null;
@@ -57,6 +59,15 @@ function askWhen(reason: AskReason, title: string, when: When, language: Languag
     case "vague":
       return { text: say.whichDay(title), options: ["Today", "Tomorrow", "Keep it without a date"] };
   }
+}
+
+/**
+ * The one item to tie to an everyday moment: a single new task, or an ignored task that is coming back later.
+ * Not a small step, which starts right away, nor a check-in after a message. Asking about every task on a long list would be a form.
+ */
+export function needsMoment(plan: PlanItem[], blocked: boolean): number {
+  if (blocked) return plan.some((i) => i.tool === "draft_message") ? -1 : plan.findIndex((i) => i.tool === "set_reminder");
+  return plan.length === 1 && plan[0].tool === "create_task" ? 0 : -1;
 }
 
 /** Turns validated calls into a plan, or the first question that blocks it. */

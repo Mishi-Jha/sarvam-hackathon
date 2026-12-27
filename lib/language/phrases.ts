@@ -3,7 +3,7 @@ import type { PartOfDay } from "@/lib/dates/part-of-day";
 import type { Language } from "./detect";
 
 /** "Chai" in the middle of a sentence is "chai". "DSA class" stays. */
-const soft = (text: string) => (/^[A-Z][a-z]|^A /.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
+export const soft = (text: string) => (/^[A-Z][a-z]|^A /.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
 
 /** Everything Ishita says that the app writes itself, in each language. Her own Hindi verbs are feminine. The user's gender is never assumed. */
 const en = {
@@ -42,6 +42,9 @@ const en = {
   sent: "That was the hard part, and you did it. What's left can wait until tomorrow.",
   sentAndDone: "You sent it, and the task is done. That took courage!",
   thrownAway: "Okay, that message is thrown away.",
+  // An if-then plan
+  afterAsk: (t: string) => `"${t}": right after what?`,
+  ifThen: (after: string, t: string) => `Your plan: right after ${soft(after)}, "${t}".`,
   // A treat for finishing a small step
   treatAsk: "What do you get after this?",
   takeTreat: (reward: string) => `You did it! Now take your treat: ${soft(reward)}.`,
@@ -88,6 +91,8 @@ const hinglish: Phrases = {
   sent: "Sabse mushkil kaam yahi tha, aur tumne kar diya. Baaki kal dekhenge.",
   sentAndDone: "Message bhej diya, aur task bhi ho gaya. Himmat ka kaam tha!",
   thrownAway: "Theek hai, woh message hata diya.",
+  afterAsk: (t) => `"${t}": kis cheez ke baad?`,
+  ifThen: (after, t) => `Plan pakka: ${soft(after)} ke baad, "${t}".`,
   treatAsk: "Iske baad kya milega?",
   takeTreat: (reward) => `Ho gaya! Ab apna treat lo: ${soft(reward)}.`,
   again: (count, why) => `${count} baar ho gaya ki ${why === "boring" ? "yeh boring lagta hai" : "time nahi mila"}.`,
@@ -128,6 +133,8 @@ const hi: Phrases = {
   sent: "सबसे मुश्किल काम यही था, और तुमने कर दिया। बाकी कल देखेंगे।",
   sentAndDone: "Message भेज दिया, और task भी हो गया। हिम्मत का काम था!",
   thrownAway: "ठीक है, वह message हटा दिया।",
+  afterAsk: (t) => `"${t}": किस चीज़ के बाद?`,
+  ifThen: (after, t) => `Plan पक्का: ${soft(after)} के बाद, "${t}"।`,
   treatAsk: "इसके बाद क्या मिलेगा?",
   takeTreat: (reward) => `हो गया! अब अपना treat लो: ${soft(reward)}।`,
   again: (count, why) => `${count} बार हो गया कि ${why === "boring" ? "यह boring लगता है" : "time नहीं मिला"}।`,

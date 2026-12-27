@@ -2,6 +2,7 @@ import { formatDue, isLate, istNow } from "@/lib/dates/format";
 import { describeRepeat } from "@/lib/dates/repeat";
 import { partOfDay } from "@/lib/dates/part-of-day";
 import { QUICK_ANSWERS } from "@/lib/escalation/rules";
+import { soft } from "@/lib/language/phrases";
 import type { TaskAction, TaskView } from "@/lib/runs/types";
 import { CheckIcon, PlayIcon } from "./icons";
 
@@ -26,6 +27,7 @@ export function ReminderCard({ task, faded, onAnswer, onAction, onStart }: Remin
     <section className={`card p-5 transition-colors duration-700 ${faded ? "" : "bg-pink"}`}>
       <p className="text-sm font-semibold">{label}</p>
       <h2 className="mt-0.5 text-2xl font-extrabold leading-snug [overflow-wrap:anywhere]">{task.title}</h2>
+      {task.after && <p className="mt-1 font-semibold [overflow-wrap:anywhere]">Your plan: right after {soft(task.after)}</p>}
       {task.reward && <p className="mt-1 font-semibold [overflow-wrap:anywhere]">Your treat after this: {task.reward}</p>}
       {onAnswer && (
         <>
@@ -81,6 +83,7 @@ function Row({ task, now, onAction, onStart }: { task: TaskView; now: number; on
             <span>{late ? "Late: " : ""}{formatDue(task.due, now)}</span>
           </p>
         )}
+        {!done && task.after && <p className="text-[0.9375rem] text-muted [overflow-wrap:anywhere]">Right after {soft(task.after)}</p>}
         {!done && task.repeat && <p className={`${tag} bg-sun`}>{describeRepeat(task.repeat)}</p>}
         {!done && task.reward && <p className={`${tag} bg-mint [overflow-wrap:anywhere]`}>Treat: {task.reward}</p>}
       </div>

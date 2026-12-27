@@ -15,7 +15,7 @@ export async function finishTask(tx: Tx, sessionId: string, id: string, now: Dat
   if (!repeat || !task.dueAt) return true;
   const due = nextAfter(repeat, dueFromDb(task.dueAt, task.dueHasTime), now);
   await tx.task.createMany({
-    data: [{ sessionId, title: task.title, repeat: task.repeat, repeatOf: id, ...dueToDb(due), remindAt: dueToDb(reminderFor(due, false, now)).dueAt }],
+    data: [{ sessionId, title: task.title, repeat: task.repeat, after: task.after, repeatOf: id, ...dueToDb(due), remindAt: dueToDb(reminderFor(due, false, now)).dueAt }],
     // repeatOf is unique, so finishing the same task twice cannot add two.
     skipDuplicates: true,
   });

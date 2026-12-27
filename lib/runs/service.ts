@@ -9,6 +9,7 @@ import { phrases } from "@/lib/language/phrases";
 import { PAGE_SCHEMA, readPage } from "@/lib/photo/page";
 import { extractFromPhoto } from "@/lib/sarvam/documents";
 import { agentGraph, type Approval, type Pause } from "@/lib/agent/graph";
+import { needsMoment } from "@/lib/agent/plan";
 import { friendly, RunError } from "./errors";
 import { DAY_MS, limit } from "./limits";
 import type { RunView } from "./types";
@@ -58,13 +59,15 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
           plan: JSON.parse(JSON.stringify(pause.plan)),
         },
       });
-      const plan = pause.plan.map(({ tool, args, title, due, repeat, deadline, payee, note }) => ({
+      const moment = needsMoment(pause.plan, Boolean(state.blockedTaskId));
+      const plan = pause.plan.map(({ tool, args, title, due, repeat, deadline, payee, note }, i) => ({
         tool, title, due, deadline, note, repeat: repeat ?? null,
         payment: payee ? { upiId: payee.upiId, amount: Number(args.amount), note: typeof args.note === "string" ? args.note : null } : null,
         draft: tool === "draft_message" ? String(args.text) : null,
         status: typeof args.status === "string" ? args.status : null,
         newTitle: tool === "update_task" && typeof args.title === "string" ? args.title : null,
         treatAsk: state.blockedTaskId && tool === "create_task" ? say.treatAsk : null,
+        afterAsk: i === moment ? say.afterAsk(title) : null,
       }));
       return { id: runId, status: "needs_approval", plan, message: pause.message, ask: say.look };
     }

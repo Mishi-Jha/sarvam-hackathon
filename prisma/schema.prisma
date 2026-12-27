@@ -50,6 +50,8 @@ model Task {
   doneAt     DateTime?
   /// How it repeats: "daily", "weekly:monday,friday" or "monthly:31". Null when it does not.
   repeat     String?
+  /// What the user does right before it, such as "Chai", for a plan like "right after chai".
+  after      String?
   /// The treat the user picked for finishing it, in their own words.
   reward     String?
   /// The finished task that added this one.

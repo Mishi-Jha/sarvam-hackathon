@@ -17,6 +17,8 @@ export type PlanItemView = {
   newTitle: string | null;
   /** The small step for an ignored task, so Ishita asks what the user gets for finishing it. */
   treatAsk: string | null;
+  /** Asks what the user will do it right after. Null when that would not help. */
+  afterAsk: string | null;
 };
 
 export type RunView =
@@ -24,7 +26,7 @@ export type RunView =
   | { id: string; status: "needs_approval"; plan: PlanItemView[]; message: string | null; /** "Does this look right?" in the user's language. */ ask: string }
   | { id: string; status: "done"; reply: string; /** A small step that was just saved, to start right away. */ startTaskId?: string };
 
-export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null; remindAt: string | null; repeat: string | null; /** The treat for finishing it. */ reward: string | null };
+export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null; remindAt: string | null; repeat: string | null; /** The treat for finishing it. */ reward: string | null; /** What the user does right before it. */ after: string | null };
 
 /** A payment that still needs the user: not opened yet, or opened and not confirmed. */
 export type PaymentView = {

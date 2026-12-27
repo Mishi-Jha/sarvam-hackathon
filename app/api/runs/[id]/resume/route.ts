@@ -14,6 +14,7 @@ const edit = z.strictObject({
   title: z.string().trim().min(1).max(200).optional(),
   text: z.string().trim().min(1).max(MAX_MESSAGE).optional(),
   repeat: z.boolean().optional(),
+  after: z.string().trim().min(1).max(MAX_HABIT).optional(),
   reward: z.string().trim().min(1).max(MAX_HABIT).optional(),
   due: z.string().refine(isDue).nullable().optional(),
 });

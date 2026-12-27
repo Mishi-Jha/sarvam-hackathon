@@ -5,6 +5,7 @@ import { z } from "zod";
 import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { TIMING } from "@/lib/escalation/rules";
+import { soft } from "@/lib/language/phrases";
 import { notify, type Note } from "./send";
 
 export const REMINDER_TOPIC = "reminders";
@@ -39,9 +40,9 @@ async function queueReminders(sessionId: string) {
   }
 }
 
-const words = (title: string, kind: Reminder["kind"]): Omit<Note, "taskId"> =>
+const words = (title: string, kind: Reminder["kind"], after: string | null): Omit<Note, "taskId"> =>
   kind === "due"
-    ? { title, body: "It's time for this. Shall we start?" }
+    ? { title, body: after ? `Your plan was right after ${soft(after)}. Shall we start?` : "It's time for this. Shall we start?" }
     : { title: `Still putting this off: ${title}`, body: "Tell me what's stopping you, and I'll help." };
 
 /** Shows a reminder, unless the task was finished, moved or already shown. Safe to call twice. */
@@ -59,7 +60,7 @@ export async function deliver(reminder: Reminder): Promise<void> {
   });
   if (!count) return;
   try {
-    await notify(task.sessionId, { ...words(task.title, kind), taskId });
+    await notify(task.sessionId, { ...words(task.title, kind, task.after), taskId });
   } catch (error) {
     // Not shown after all, so the queue's next attempt may try again.
     await db().task.updateMany({ where: { id: taskId, notified: key }, data: { notified: task.notified } });

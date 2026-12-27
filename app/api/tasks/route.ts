@@ -56,6 +56,7 @@ export async function GET() {
       due: t.dueAt ? dueFromDb(t.dueAt, t.dueHasTime) : null,
       repeat: t.repeat,
       reward: t.reward,
+      after: t.after,
       remindAt: t.remindAt ? dueFromDb(t.remindAt, true) : null,
     })),
   } satisfies TaskList);

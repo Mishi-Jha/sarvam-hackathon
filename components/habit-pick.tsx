@@ -26,7 +26,7 @@ export function HabitPick({ question, options, value, busy, onPick }: Props) {
         </button>
       </div>
       {own && (
-        <input autoFocus value={value} maxLength={MAX_HABIT} onChange={(e) => onPick(e.target.value)} aria-label={question} placeholder="Type it here" className="field mt-2 w-full" />
+        <input autoFocus value={value} maxLength={MAX_HABIT} onChange={(e) => onPick(e.target.value)} aria-label={question} placeholder="Type it here" className="field mt-2 w-full scroll-mb-28" />
       )}
     </fieldset>
   );
