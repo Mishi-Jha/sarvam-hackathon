@@ -36,9 +36,17 @@ designed to notice, ask what is blocking you, and change the task to fit the ans
 | Nervous | A drafted message to send now, from your own app, and a check-in 30 minutes later |
 | Other | Asks if it still matters, then moves it or drops it |
 
+4. **Ishita asks "Iske baad kya milega?"** You pick a treat for the small step: chai, one reel, a walk or your own. When
+   you finish, she reminds you to take it.
+5. **Skipped for 2 days:** no grey and no question. Ishita says "Koi baat nahi" and offers a fresh start: five
+   minutes now, tomorrow at 9, or dropping the task.
+
 Nothing changes until you approve. The original task stays on the list with a later reminder, so finishing
 the small step does not hide the real work. The timing and all five rules are in one file:
 [lib/escalation/rules.ts](lib/escalation/rules.ts).
+
+**It ties tasks to your day.** When you add a task or move an ignored one, Ishita asks what you'll do it right after. "Chai ke baad,
+assignment kholna" then shows on the task and in its reminder: [lib/habits/habits.ts](lib/habits/habits.ts).
 
 **It learns.** Each reason is saved. The third time you say "boring", Ishita points it out and suggests another
 time of day, based on when your reminders get ignored and when you finish things:
@@ -57,6 +65,18 @@ ignore it for an hour. "Done" and "In 1 hour" work from the notification itself.
 **See it in a minute:** tap "See how it works" on an empty Today page. It is the real app with a sample task and a guide on
 top, and it cleans up after itself: [lib/tour/service.ts](lib/tour/service.ts). To do it by hand, add a task for tomorrow, turn on Demo mode in Settings, tap "Next reminder", then
 "+30 min" twice. Demo mode moves only your session's clock, and a bar shows it is on.
+
+## Why it works
+
+These features are inspired by research. KaamAI itself has not been tested in a study.
+
+- **Say what's stopping you, take a small step, pick a treat:** in a [UC Santa Barbara trial with 1,035 people](https://pmc.ncbi.nlm.nih.gov/articles/PMC12533354),
+  a short exercise with these three parts improved mood and made people rate themselves likelier to act soon. The team says [early, unpublished results](https://www.universityofcalifornia.edu/news/two-minute-fix-procrastination)
+  suggest the reward adds more than a smaller step alone.
+- **"Chai ke baad, assignment kholna":** across [94 tests](https://kops.uni-konstanz.de/entities/publication/2e749bfb-8533-437c-8203-7e788c910c5f), if-then plans like this had a
+  medium-to-large effect on reaching goals (Gollwitzer and Sheeran, 2006).
+- **"Koi baat nahi", then a fresh start:** students who put off a lot, but forgave themselves for it, reported [less delay before their next exam](https://doi.org/10.1016/j.paid.2010.01.029)
+  (Wohl, Pychyl and Bennett, 2010). That study shows a link, not a cause.
 
 ## Things you do every day
 
@@ -192,6 +212,8 @@ The app runs on Vercel with a Neon Postgres database, both in Singapore, the clo
 - Clearing cookies loses the task list, because there are no accounts.
 - The model is not perfect. On the 20 test sentences, the last five runs missed 2 out of 100.
 - Tested in Chrome, and without voice in Safari's engine. The mic and voice are not tested on an iPhone yet.
+- The treat and "right after chai" are taps, not voice. The reminder still comes at a clock time, because KaamAI can't
+  know when you had your chai.
 - One photo at a time, and no PDFs yet. Tested on clean and slightly tilted sample pages, not on real handwriting or
   crumpled paper, so check the dates before you approve.
 - The weekly recap can't know why something worked. It counts what you finished after each suggestion. One whose
