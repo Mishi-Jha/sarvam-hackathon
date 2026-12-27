@@ -6,12 +6,12 @@ acts once you approve it, and follows up when you ignore it.
 Built for the Sarvam Year-End Hackathon (track: Stop Procrastinating).
 
 - **Demo:** https://kaamai-app.vercel.app
-- **Video:** [watch the demo](https://kaamai-app.vercel.app/demo.mp4) (93 seconds, with sound and captions)
+- **Video:** [watch the demo](https://kaamai-app.vercel.app/demo.mp4) (1 min 44 s, with sound and captions)
 
 [<img src="docs/screenshots/video.png" alt="Play the KaamAI demo video" width="240">](https://kaamai-app.vercel.app/demo.mp4)
 
 The video is a recording of the live app, driven by a script. Ishita's voice is the app's own, the user's spoken lines,
-including the opening, are a Sarvam voice, and waits and pauses are shortened.
+including the opening, are a Sarvam voice, and waits, pauses and one of her lines are shortened. Demo mode moves the days forward.
 
 | Say it, check the plan | Or snap a notice | Ignore it, and the app goes grey | Get a smaller step | Do it together | Pay with your approval | Look back at your week |
 |---|---|---|---|---|---|---|
