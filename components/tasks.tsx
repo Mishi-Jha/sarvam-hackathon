@@ -26,6 +26,7 @@ export function ReminderCard({ task, faded, onAnswer, onAction, onStart }: Remin
     <section className={`card p-5 transition-colors duration-700 ${faded ? "" : "bg-pink"}`}>
       <p className="text-sm font-semibold">{label}</p>
       <h2 className="mt-0.5 text-2xl font-extrabold leading-snug [overflow-wrap:anywhere]">{task.title}</h2>
+      {task.reward && <p className="mt-1 font-semibold [overflow-wrap:anywhere]">Your treat after this: {task.reward}</p>}
       {onAnswer && (
         <>
           <p className="mt-3 text-muted">Say it out loud, or pick one:</p>
@@ -54,6 +55,8 @@ export function ReminderCard({ task, faded, onAnswer, onAction, onStart }: Remin
   );
 }
 
+const tag = "mr-1.5 mt-1 inline-block rounded-md border-2 border-ink px-2 text-[0.8125rem] font-bold";
+
 function Row({ task, now, onAction, onStart }: { task: TaskView; now: number; onAction: OnAction; onStart: OnStart }) {
   const done = task.status === "done";
   const late = !done && task.due !== null && isLate(task.due, now);
@@ -78,9 +81,8 @@ function Row({ task, now, onAction, onStart }: { task: TaskView; now: number; on
             <span>{late ? "Late: " : ""}{formatDue(task.due, now)}</span>
           </p>
         )}
-        {!done && task.repeat && (
-          <p className="mt-1 inline-block rounded-md border-2 border-ink bg-sun px-2 text-[0.8125rem] font-bold">{describeRepeat(task.repeat)}</p>
-        )}
+        {!done && task.repeat && <p className={`${tag} bg-sun`}>{describeRepeat(task.repeat)}</p>}
+        {!done && task.reward && <p className={`${tag} bg-mint [overflow-wrap:anywhere]`}>Treat: {task.reward}</p>}
       </div>
       {!done && (
         <button onClick={() => onStart(task.id)} aria-label={`${task.title}: do 5 minutes together`} className="grid size-12 shrink-0 place-items-center">

@@ -9,7 +9,7 @@ import type { Contact } from "@/lib/upi/upi";
 export type ToolContext = { sessionId: string; runId: string };
 
 /** A validated call whose date and target task have been worked out in code. */
-export type ResolvedCall<Args> = { args: Args; due: string | null; taskId: string | null; remindAt: string | null; payee: Contact | null; repeat: string | null };
+export type ResolvedCall<Args> = { args: Args; due: string | null; taskId: string | null; remindAt: string | null; payee: Contact | null; repeat: string | null; reward: string | null };
 
 export type Tool<S extends z.ZodType = z.ZodType> = {
   name: string;
@@ -44,9 +44,9 @@ const tools: Tool[] = [
       repeat_on: z.array(z.enum(WEEKDAYS)).max(7).optional().describe("For weekly: every weekday they named. Monday to Friday for 'weekdays'"),
     }),
     requiresApproval: true,
-    execute: ({ args, due, remindAt, repeat }, { sessionId }) =>
+    execute: ({ args, due, remindAt, repeat, reward }, { sessionId }) =>
       db().task.create({
-        data: { sessionId, title: args.title, repeat: due && repeat, ...dueToDb(due), remindAt: dueToDb(remindAt).dueAt },
+        data: { sessionId, title: args.title, reward, repeat: due && repeat, ...dueToDb(due), remindAt: dueToDb(remindAt).dueAt },
       }),
   }),
   defineTool({
@@ -78,7 +78,7 @@ const tools: Tool[] = [
       if (!count) throw new Error("The task no longer exists.");
       if (args.status === "done") await db().$transaction((tx) => finishTask(tx, sessionId, taskId, now));
       if (args.status === "pending") await db().$transaction((tx) => reopenTask(tx, sessionId, taskId));
-      return { taskId };
+      return { taskId, reward: (await db().task.findUniqueOrThrow({ where: { id: taskId } })).reward };
     },
   }),
   defineTool({

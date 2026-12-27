@@ -23,6 +23,8 @@ export type PlanItem = {
   requiresApproval: boolean;
   /** Who to pay. Always a saved contact. */
   payee: Contact | null;
+  /** The treat the user picked for finishing it. */
+  reward?: string | null;
   note: string | null;
 };
 

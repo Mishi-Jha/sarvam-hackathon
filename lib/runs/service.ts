@@ -64,6 +64,7 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
         draft: tool === "draft_message" ? String(args.text) : null,
         status: typeof args.status === "string" ? args.status : null,
         newTitle: tool === "update_task" && typeof args.title === "string" ? args.title : null,
+        treatAsk: state.blockedTaskId && tool === "create_task" ? say.treatAsk : null,
       }));
       return { id: runId, status: "needs_approval", plan, message: pause.message, ask: say.look };
     }

@@ -10,6 +10,8 @@ const RING = 2 * Math.PI * 56;
 
 type Props = {
   focus: FocusView;
+  /** What the user gets for finishing it. */
+  reward: string | null;
   now: number;
   demo: boolean;
   speaking: boolean;
@@ -19,7 +21,7 @@ type Props = {
 };
 
 /** Five minutes on one task with Ishita: she starts, checks in halfway, then asks how it went. */
-export function FocusScreen({ focus, now, demo, speaking, error, onSpeak, onAnswer }: Props) {
+export function FocusScreen({ focus, reward, now, demo, speaking, error, onSpeak, onAnswer }: Props) {
   // Counted from a fixed start, so it stays right when the phone pauses timers.
   const [startedAt, setStartedAt] = useState(() => Date.now() - focus.elapsedMs);
   const [clock, setClock] = useState(() => Date.now());
@@ -69,6 +71,7 @@ export function FocusScreen({ focus, now, demo, speaking, error, onSpeak, onAnsw
     <main data-part={sky} className="sky flex flex-1 flex-col overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-center">
       <p className="font-semibold">Five minutes on</p>
       <h1 className="text-2xl font-bold leading-snug [overflow-wrap:anywhere]">{focus.title}</h1>
+      {reward && <p className="mt-1 font-semibold [overflow-wrap:anywhere]">Your treat after this: {reward}</p>}
 
       <div className="flex flex-1 flex-col items-center justify-center py-6">
         <div className="relative size-52">

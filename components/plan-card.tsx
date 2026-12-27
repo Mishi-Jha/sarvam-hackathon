@@ -4,14 +4,16 @@ import { useState } from "react";
 import { formatDue, formatTime } from "@/lib/dates/format";
 import { describeRepeat } from "@/lib/dates/repeat";
 import { reminderFor } from "@/lib/dates/reminder";
+import { REWARDS } from "@/lib/habits/habits";
 import type { PlanItemView } from "@/lib/runs/types";
 import { formatRupees } from "@/lib/upi/upi";
+import { HabitPick } from "./habit-pick";
 import { CheckIcon } from "./icons";
 
-type Edit = { index: number; include: boolean; title?: string; due?: string | null; text?: string; repeat?: boolean };
+type Edit = { index: number; include: boolean; title?: string; due?: string | null; text?: string; repeat?: boolean; reward?: string };
 export type PlanDecision = { approved: false } | { approved: true; edits: Edit[] };
 type Props = { plan: PlanItemView[]; now: number; busy: boolean; onDecide: (decision: PlanDecision) => void };
-type Draft = { include: boolean; title: string; text: string; date: string; time: string; repeat: boolean };
+type Draft = { include: boolean; title: string; text: string; date: string; time: string; repeat: boolean; reward: string };
 
 const dueOf = (d: Draft) => (d.date ? (d.time ? `${d.date}T${d.time}` : d.date) : null);
 
@@ -48,6 +50,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
       date: item.due?.slice(0, 10) ?? "",
       time: item.due?.slice(11) ?? "",
       repeat: item.repeat !== null,
+      reward: "",
     })),
   );
   const change = (index: number, patch: Partial<Draft>) =>
@@ -63,7 +66,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
       edits: drafts.map((d, index) => ({
         index,
         include: d.include,
-        ...(plan[index].tool === "create_task" && d.include ? { title: d.title.trim(), due: dueOf(d), ...(plan[index].repeat ? { repeat: d.repeat } : {}) } : {}),
+        ...(plan[index].tool === "create_task" && d.include ? { title: d.title.trim(), due: dueOf(d), ...(plan[index].repeat ? { repeat: d.repeat } : {}), ...(d.reward.trim() ? { reward: d.reward.trim() } : {}) } : {}),
         ...(plan[index].draft && d.include ? { text: d.text.trim() } : {}),
       })),
     });
@@ -131,9 +134,13 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
           );
         })}
       </ul>
+      {plan.map((item, i) => item.treatAsk && drafts[i].include && (
+        <HabitPick key={`treat ${i}`} question={item.treatAsk} options={REWARDS} value={drafts[i].reward} busy={busy} onPick={(reward) => change(i, { reward })} />
+      ))}
       {plan.some((item) => item.payment) && <p className="mt-3 text-sm text-muted">Check the UPI ID. No money moves until you confirm in your UPI app.</p>}
       {plan.some((item) => item.draft !== null) && <p className="mt-3 text-sm text-muted">Change anything you like. Nothing is sent until you send it yourself.</p>}
-      <div className="mt-4 flex gap-2">
+      {/* Stays in reach when the questions make the plan long. */}
+      <div className="sticky -bottom-3 -mx-5 mt-2 flex gap-2 bg-white px-5 py-3">
         <button onClick={approve} disabled={busy || invalid} className="btn btn-main min-h-13 flex-1">
           {sending ? "Yes, I'll send it" : "Yes, do it"}
         </button>

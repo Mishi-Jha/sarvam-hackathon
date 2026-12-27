@@ -41,7 +41,7 @@ const State = Annotation.Root({
 type S = typeof State.State;
 
 export type Pause = { kind: "question"; question: Question } | { kind: "approval"; plan: PlanItem[]; message: string | null };
-export type Edit = { index: number; include: boolean; title?: string; due?: string | null; text?: string; /** false turns repeating off. */ repeat?: boolean };
+export type Edit = { index: number; include: boolean; title?: string; due?: string | null; text?: string; /** false turns repeating off. */ repeat?: boolean; reward?: string };
 export type Approval = { approved: false } | { approved: true; edits: Edit[] };
 
 const tangled = (state: S) => state.turns.filter((t) => t.role === "user").length > MAX_USER_TURNS;
@@ -158,7 +158,7 @@ function approveNode(state: S): Partial<S> {
     if (!edit || item.tool !== "create_task") return [item];
     const title = edit.title ?? item.title;
     const due = edit.due === undefined ? item.due : edit.due;
-    return [{ ...item, title, due, repeat: due && edit.repeat !== false ? item.repeat : null, args: { ...item.args, title } }];
+    return [{ ...item, title, due, repeat: due && edit.repeat !== false ? item.repeat : null, reward: edit.reward, args: { ...item.args, title } }];
   });
   return { plan, reply: plan.length ? null : phrases(state.language).unchanged };
 }
@@ -172,7 +172,7 @@ async function actNode(state: S): Promise<Partial<S>> {
 
   for (const item of state.plan) {
     const remindAt = reminderFor(item.due, item.deadline, now);
-    const call = { args: item.args, due: item.due, taskId: item.taskId, remindAt, payee: item.payee, repeat: item.repeat ?? null };
+    const call = { args: item.args, due: item.due, taskId: item.taskId, remindAt, payee: item.payee, repeat: item.repeat ?? null, reward: item.reward ?? null };
     const log = { runId: state.runId, tool: item.tool, args: JSON.parse(JSON.stringify(call)) };
     try {
       const result = await registry.get(item.tool)!.execute(call, { sessionId: state.sessionId, runId: state.runId });
@@ -182,7 +182,10 @@ async function actNode(state: S): Promise<Partial<S>> {
       else if (item.tool === "set_reminder") done.push(say.reminder(item.title, sayDue(remindAt!, now.getTime(), state.language)));
       else if (item.tool === "prepare_upi") done.push(say.payment(formatRupees(Number(item.args.amount)), item.title));
       else if (item.tool === "draft_message") done.push(say.message(item.title));
-      else done.push(item.args.status === "done" ? say.finished(item.title) : say.updated(item.title));
+      else if (item.args.status === "done") {
+        const { reward } = result as { reward: string | null };
+        done.push(say.finished(item.title), ...(reward ? [say.takeTreat(reward)] : []));
+      } else done.push(say.updated(item.title));
     } catch (error) {
       await db().toolResult.create({ data: { ...log, ok: false, error: (error as Error).message } });
       failed.push(say.failed(item.title));

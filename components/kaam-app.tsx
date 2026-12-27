@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { levelOf, type Level } from "@/lib/escalation/level";
+import { treatLine } from "@/lib/habits/habits";
 import { phrases } from "@/lib/language/phrases";
 import type { RecapView } from "@/lib/recap/recap";
 import type { DemoAction, FocusAction, FocusView, MessageAction, MessageView, PaymentAction, PaymentView, RunView, TaskAction, TaskList, TaskView } from "@/lib/runs/types";
@@ -228,6 +229,15 @@ export function KaamApp() {
     void recorder.start((audio) => void hear(audio), setError);
   }
 
+  /** Reminds the user to take the treat they picked, once the task is done. */
+  function offerTreat(id: string) {
+    const task = tasks?.find((t) => t.id === id);
+    if (!task?.reward) return;
+    setSaid(null);
+    setRun({ id, status: "done", reply: treatLine({ title: task.title, reward: task.reward }) });
+    voice.play(`/api/tasks/${id}/speech?part=treat`);
+  }
+
   async function act(id: string, action: TaskAction) {
     voice.stop();
     try {
@@ -238,6 +248,7 @@ export function KaamApp() {
         celebrate();
       }
       await loadTasks();
+      if (action === "done") offerTreat(id);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -327,6 +338,7 @@ export function KaamApp() {
       setFocus(next.focus);
       if (next.focus) return;
       await loadTasks();
+      if (action === "done") offerTreat(current.taskId);
       if (action === "stop") setRun({ id: current.id, status: "done", reply: "You made a start, and that's what counts. I'll remind you tomorrow at 9." });
     } catch (e) {
       setError((e as Error).message);
@@ -489,7 +501,7 @@ export function KaamApp() {
   if (focus) {
     return (
       <div className="frame relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden bg-canvas">
-        <FocusScreen key={focus.id} focus={focus} now={now} demo={demo} speaking={voice.speaking} error={error} onSpeak={voice.play} onAnswer={(action) => void endTogether(focus, action)} />
+        <FocusScreen key={focus.id} focus={focus} reward={tasks?.find((t) => t.id === focus.taskId)?.reward ?? null} now={now} demo={demo} speaking={voice.speaking} error={error} onSpeak={voice.play} onAnswer={(action) => void endTogether(focus, action)} />
       </div>
     );
   }

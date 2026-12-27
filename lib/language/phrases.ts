@@ -2,6 +2,9 @@ import { formatDue } from "@/lib/dates/format";
 import type { PartOfDay } from "@/lib/dates/part-of-day";
 import type { Language } from "./detect";
 
+/** "Chai" in the middle of a sentence is "chai". "DSA class" stays. */
+const soft = (text: string) => (/^[A-Z][a-z]|^A /.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
+
 /** Everything Ishita says that the app writes itself, in each language. Her own Hindi verbs are feminine. The user's gender is never assumed. */
 const en = {
   look: "Does this look right?",
@@ -39,6 +42,9 @@ const en = {
   sent: "That was the hard part, and you did it. What's left can wait until tomorrow.",
   sentAndDone: "You sent it, and the task is done. That took courage!",
   thrownAway: "Okay, that message is thrown away.",
+  // A treat for finishing a small step
+  treatAsk: "What do you get after this?",
+  takeTreat: (reward: string) => `You did it! Now take your treat: ${soft(reward)}.`,
   // The same reason again
   again: (count: number, why: "boring" | "no_time") => `You've said ${why === "boring" ? "it's boring" : "you have no time"} ${count} times now.`,
   finishesThen: (part: PartOfDay) => `You finish most things ${part === "night" ? "at night" : `in the ${part}`}, so let's try then.`,
@@ -82,6 +88,8 @@ const hinglish: Phrases = {
   sent: "Sabse mushkil kaam yahi tha, aur tumne kar diya. Baaki kal dekhenge.",
   sentAndDone: "Message bhej diya, aur task bhi ho gaya. Himmat ka kaam tha!",
   thrownAway: "Theek hai, woh message hata diya.",
+  treatAsk: "Iske baad kya milega?",
+  takeTreat: (reward) => `Ho gaya! Ab apna treat lo: ${soft(reward)}.`,
   again: (count, why) => `${count} baar ho gaya ki ${why === "boring" ? "yeh boring lagta hai" : "time nahi mila"}.`,
   finishesThen: (part) => `Tumhare zyada kaam ${ROMAN_PART[part]} ko poore hote hain, toh tab try karte hain.`,
   tryInstead: (failing, next) => `${ROMAN_PART[failing][0].toUpperCase()}${ROMAN_PART[failing].slice(1)} ke reminder kaam nahi kar rahe, toh ${ROMAN_PART[next]} ko try karte hain.`,
@@ -120,6 +128,8 @@ const hi: Phrases = {
   sent: "सबसे मुश्किल काम यही था, और तुमने कर दिया। बाकी कल देखेंगे।",
   sentAndDone: "Message भेज दिया, और task भी हो गया। हिम्मत का काम था!",
   thrownAway: "ठीक है, वह message हटा दिया।",
+  treatAsk: "इसके बाद क्या मिलेगा?",
+  takeTreat: (reward) => `हो गया! अब अपना treat लो: ${soft(reward)}।`,
   again: (count, why) => `${count} बार हो गया कि ${why === "boring" ? "यह boring लगता है" : "time नहीं मिला"}।`,
   finishesThen: (part) => `तुम्हारे ज़्यादा काम ${HINDI_PART[part]} को पूरे होते हैं, तो तब try करते हैं।`,
   tryInstead: (failing, next) => `${HINDI_PART[failing]} के reminder काम नहीं कर रहे, तो ${HINDI_PART[next]} को try करते हैं।`,

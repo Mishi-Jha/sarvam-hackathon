@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isDue } from "@/lib/dates/due";
+import { MAX_HABIT } from "@/lib/habits/habits";
 import { queueRemindersLater } from "@/lib/push/reminders";
 import { handle } from "@/lib/runs/http";
 import { RunError } from "@/lib/runs/errors";
@@ -13,6 +14,7 @@ const edit = z.strictObject({
   title: z.string().trim().min(1).max(200).optional(),
   text: z.string().trim().min(1).max(MAX_MESSAGE).optional(),
   repeat: z.boolean().optional(),
+  reward: z.string().trim().min(1).max(MAX_HABIT).optional(),
   due: z.string().refine(isDue).nullable().optional(),
 });
 const body = z.union([

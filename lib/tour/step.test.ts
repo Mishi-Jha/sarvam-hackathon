@@ -3,7 +3,7 @@ import type { TaskView } from "@/lib/runs/types";
 import { tourStep } from "./step";
 
 const at = "2026-12-27T10:00";
-const task: TaskView = { id: "a", title: "x", status: "pending", due: at, remindAt: at, repeat: null };
+const task: TaskView = { id: "a", title: "x", status: "pending", due: at, remindAt: at, repeat: null, reward: null };
 
 it("follows the sample task", () => {
   expect((["none", "due", "faded", "grey"] as const).map((level) => tourStep(task, level))).toEqual(["planned", "due", "due", "stuck"]);
