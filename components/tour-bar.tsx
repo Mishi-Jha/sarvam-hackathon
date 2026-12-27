@@ -13,7 +13,7 @@ const ORDER: TourStep[] = ["planned", "due", "stuck", "over"];
 type Props = {
   step: TourStep;
   /** Replaces the step's own text while her answer is on screen. */
-  answering: "thinking" | "plan" | "message" | null;
+  answering: "thinking" | "saving" | "plan" | "message" | null;
   busy: boolean;
   onNext: () => void;
   onEnd: () => void;
@@ -21,6 +21,7 @@ type Props = {
 
 const ANSWERING = {
   thinking: "Sarvam 105B is working out what kind of stuck this is…",
+  saving: "Saving…",
   plan: "She drafted the message you were avoiding. Read it below, then approve it.",
   message: "The colour is back. In real life you'd send it now, from your own app.",
 };
@@ -28,7 +29,7 @@ const ANSWERING = {
 /** The guide on top of the real app. Everything under it is live, not a recording. */
 export function TourBar({ step, answering, busy, onNext, onEnd }: Props) {
   const { text, button } = STEPS[step];
-  const waiting = answering === "thinking" || answering === "plan";
+  const waiting = answering !== null && answering !== "message";
   return (
     <section aria-label="How it works" className="relative z-20 bg-ink px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white">
       <div className="flex items-start gap-2">

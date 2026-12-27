@@ -36,7 +36,7 @@ const EXAMPLE_COLOURS = ["bg-peach", "bg-lilac", "bg-aqua"];
 const COMING_UP = 3;
 const CELEBRATE_MS = 2600;
 const PHOTO_KEY = "kaamai-photo-ok";
-const BUSY = { listening: "Writing that down…", thinking: "Thinking…", reading: "Reading your page…", tour: "One second…" };
+const BUSY = { listening: "Writing that down…", thinking: "Thinking…", saving: "Saving…", closing: "One second…", reading: "Reading your page…", tour: "One second…" };
 
 /** App times are IST text such as 2026-12-26T09:00. */
 const ignoredLevel = (task: TaskView, now: number): Level =>
@@ -149,8 +149,8 @@ export function KaamApp() {
     voice.play(`/api/tasks/${next.id}/speech`);
   });
 
-  async function send(url: string, body: unknown, aloud: boolean): Promise<boolean> {
-    setBusy("thinking");
+  async function send(url: string, body: unknown, aloud: boolean, waiting: keyof typeof BUSY = "thinking"): Promise<boolean> {
+    setBusy(waiting);
     setError(null);
     try {
       const next = await api<RunView>(url, json("POST", body));
@@ -232,7 +232,11 @@ export function KaamApp() {
     voice.stop();
     try {
       await api(`/api/tasks/${id}`, json("PATCH", { action }));
-      if (action === "done") celebrate();
+      if (action === "done") {
+        // What she said about it no longer fits, such as "your message is ready".
+        if (run?.status === "done") close();
+        celebrate();
+      }
       await loadTasks();
     } catch (e) {
       setError((e as Error).message);
@@ -405,6 +409,12 @@ export function KaamApp() {
   const talking = busy !== null || run?.status === "needs_answer" || deciding;
   const sample = tourTaskId ? tasks?.find((t) => t.id === tourTaskId) : undefined;
   const step = tourStep(sample, sample ? ignoredLevel(sample, now) : "none");
+  // The heading and Ishita's face change when the app goes grey, and at each step of the tour. Bring them into view.
+  const scroller = useRef<HTMLDivElement>(null);
+  const stuckId = stuck?.id;
+  useEffect(() => {
+    if (tourTaskId || stuckId) scroller.current?.scrollTo({ top: 0 });
+  }, [tourTaskId, step, stuckId]);
   function nextTourStep() {
     if (step === "over") return void changeTour("end");
     if (tab !== "today") setTab("today");
@@ -490,7 +500,7 @@ export function KaamApp() {
       {tourTaskId ? (
         <TourBar
           step={step}
-          answering={busy === "thinking" ? "thinking" : deciding ? "plan" : step === "over" && fresh.length ? "message" : null}
+          answering={busy === "thinking" || busy === "saving" ? busy : deciding ? "plan" : step === "over" && fresh.length ? "message" : null}
           busy={busy !== null}
           onNext={nextTourStep}
           onEnd={() => void changeTour("end")}
@@ -498,7 +508,7 @@ export function KaamApp() {
       ) : (
         demo && <DemoBar now={now} onChange={(a) => changeDemo(a)} />
       )}
-      <div key={tab} className="flex-1 overflow-y-auto overscroll-contain">
+      <div key={tab} ref={scroller} className="flex-1 overflow-y-auto overscroll-contain">
         {tab === "today" && (
           <>
             <Sky
@@ -623,7 +633,7 @@ export function KaamApp() {
             </div>
           </div>
           {deciding && (
-            <PlanCard key={run.id} plan={run.plan} now={now} busy={busy !== null} onDecide={(decision: PlanDecision) => void send(`/api/runs/${run.id}/resume`, { type: "approval", ...decision }, false)} />
+            <PlanCard key={run.id} plan={run.plan} now={now} busy={busy !== null} onDecide={(decision: PlanDecision) => void send(`/api/runs/${run.id}/resume`, { type: "approval", ...decision }, false, decision.approved ? "saving" : "closing")} />
           )}
         </section>
       )}

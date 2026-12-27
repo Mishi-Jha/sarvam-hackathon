@@ -24,8 +24,9 @@ export async function GET() {
     where: { sessionId, status: { in: ["prepared", "opened"] } },
     orderBy: { createdAt: "asc" },
   });
+  // A draft is only useful while its task is open. Moving the task back to the list brings it back.
   const messages = await db().message.findMany({
-    where: { sessionId, status: { in: ["prepared", "opened"] } },
+    where: { sessionId, status: { in: ["prepared", "opened"] }, task: { status: "pending" } },
     include: { task: { select: { title: true } } },
     orderBy: { createdAt: "asc" },
   });
