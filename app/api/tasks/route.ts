@@ -30,12 +30,12 @@ export async function GET() {
     include: { task: { select: { title: true } } },
     orderBy: { createdAt: "asc" },
   });
-  const runs = await db().agentRun.findMany({ where: { id: { in: messages.map((m) => m.runId) } }, select: { id: true, language: true } });
+  const runs = await db().agentRun.findMany({ where: { id: { in: [...messages, ...payments].map((item) => item.runId) } }, select: { id: true, language: true } });
   const languageOf = (runId: string) => LANGUAGES.find((l) => l === runs.find((r) => r.id === runId)?.language) ?? "en";
   return Response.json({
     focus: await openFocus(sessionId),
     messages: messages.map((m): MessageView => ({
-      id: m.id, runId: m.runId, to: m.to, text: m.text, task: m.task.title, status: m.status === "opened" ? "opened" : "prepared", language: languageOf(m.runId),
+      id: m.id, runId: m.runId, to: m.to, text: m.text, taskId: m.taskId, task: m.task.title, status: m.status === "opened" ? "opened" : "prepared", language: languageOf(m.runId),
     })),
     payments: payments.map((p): PaymentView => ({
       id: p.id,
@@ -46,6 +46,7 @@ export async function GET() {
       note: p.note,
       status: p.status === "opened" ? "opened" : "prepared",
       link: upiLink(p),
+      language: languageOf(p.runId),
     })),
     demoMinutes: session.demoMinutes,
     tourTaskId: session.tourTaskId,

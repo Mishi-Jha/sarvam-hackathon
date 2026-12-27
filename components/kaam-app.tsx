@@ -260,6 +260,9 @@ export function KaamApp() {
         // What she said about it no longer fits, such as "your message is ready".
         if (run?.status === "done") close();
         celebrate();
+        // At once, so a finished task and its draft don't linger while the list loads.
+        setTasks((all) => all?.map((t) => (t.id === id ? { ...t, status: "done" } : t)) ?? null);
+        setMessages((all) => all.filter((m) => m.taskId !== id));
       }
       await loadTasks();
       if (action === "done") offerTreat(id);
@@ -283,9 +286,9 @@ export function KaamApp() {
       if (action === "opened") return;
       if (action === "paid") celebrate();
       const reply = {
-        paid: `Marked as paid to ${payment.name}. Nice work!`,
-        not_paid: "Okay, marked as not paid. Ask me again when you want to retry.",
-        cancelled: "Okay, that payment is cancelled.",
+        paid: phrases(payment.language).paid(payment.name),
+        not_paid: phrases(payment.language).notPaid,
+        cancelled: phrases(payment.language).payCancelled,
       }[action];
       setSaid(null);
       setRun({ id: payment.id, status: "done", reply });
@@ -384,6 +387,7 @@ export function KaamApp() {
       if (demoQueue.current === sent) await loadTasks();
     });
     demoQueue.current = sent;
+    return sent;
   }
 
   async function changeTour(action: "start" | "end") {
@@ -446,15 +450,22 @@ export function KaamApp() {
   useEffect(() => {
     if (tourTaskId || heading) scroller.current?.scrollTo({ top: 0 });
   }, [tourTaskId, step, heading]);
-  function nextTourStep() {
-    if (step === "over") return void changeTour("end");
+  // Until the clock has moved, a second tap would jump over a step.
+  const [moving, setMoving] = useState(false);
+  async function nextTourStep() {
+    setMoving(true);
+    await tourMove();
+    setMoving(false);
+  }
+  function tourMove() {
+    if (step === "over") return changeTour("end");
     if (tab !== "today") setTab("today");
-    if (step === "planned") changeDemo("next");
+    if (step === "planned") return changeDemo("next");
     if (step === "due") {
-      changeDemo("skip");
-      changeDemo("skip");
+      void changeDemo("skip");
+      return changeDemo("skip");
     }
-    if (step === "stuck") void say("darr lag raha hai, sir gussa ho jayenge", true);
+    return say("darr lag raha hai, sir gussa ho jayenge", true);
   }
   const inOrder = [...due].sort((a, b) => Number(b === stuck || fresh.includes(b)) - Number(a === stuck || fresh.includes(a)));
   const reminders = inOrder.map((t) => fresh.includes(t) ? <FreshCard key={t.id} task={t} onAction={onAction} onStart={(id) => void startFresh(id)} /> : (
@@ -465,7 +476,7 @@ export function KaamApp() {
       onAnswer={t === stuck && !talking ? (answer) => void say(answer) : undefined}
       onAction={onAction}
       onStart={onStart}
-      onSkipDays={demo && !tourTaskId && t === stuck && !talking ? () => changeDemo("days") : undefined}
+      onSkipDays={demo && !tourTaskId && t === stuck && !talking ? () => void changeDemo("days") : undefined}
     />
   ));
   const paymentCard = (p: PaymentView) => <PaymentCard key={p.id} payment={p} onAction={(action) => void settle(p, action)} />;
@@ -534,12 +545,12 @@ export function KaamApp() {
         <TourBar
           step={step}
           answering={busy === "thinking" || busy === "saving" ? busy : deciding ? "plan" : step === "over" && justMade.length ? "message" : null}
-          busy={busy !== null}
-          onNext={nextTourStep}
+          busy={busy !== null || moving}
+          onNext={() => void nextTourStep()}
           onEnd={() => void changeTour("end")}
         />
       ) : (
-        demo && <DemoBar now={now} onChange={(a) => changeDemo(a)} />
+        demo && <DemoBar now={now} onChange={(a) => void changeDemo(a)} />
       )}
       <div key={tab} ref={scroller} className="flex-1 overflow-y-auto overscroll-contain">
         {tab === "today" && (
@@ -599,7 +610,7 @@ export function KaamApp() {
           <>
             <Sky {...sky} title="Settings" />
             <main className={page}>
-              <Settings voice={voice} push={push} demo={demo} onDemo={() => (tourTaskId ? void changeTour("end") : changeDemo(demo ? "off" : "on"))} />
+              <Settings voice={voice} push={push} demo={demo} onDemo={() => (tourTaskId ? void changeTour("end") : void changeDemo(demo ? "off" : "on"))} />
             </main>
           </>
         )}

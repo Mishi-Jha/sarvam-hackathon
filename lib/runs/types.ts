@@ -38,11 +38,13 @@ export type PaymentView = {
   note: string | null;
   status: "prepared" | "opened";
   link: string;
+  /** What Ishita answers in. */
+  language: Language;
 };
 export type PaymentAction = "opened" | "paid" | "not_paid" | "cancelled";
 
 /** An approved message that the user has not said they sent. */
-export type MessageView = { id: string; runId: string; to: string; text: string; task: string; status: "prepared" | "opened"; language: Language };
+export type MessageView = { id: string; runId: string; to: string; text: string; taskId: string; task: string; status: "prepared" | "opened"; language: Language };
 /** finished: sent, and that completes the task too. */
 export type MessageAction = "opened" | "sent" | "finished" | "not_sent" | "cancelled";
 

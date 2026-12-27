@@ -106,7 +106,7 @@ export function PlanCard({ plan, now, busy, onDecide }: Props) {
                   </>
                 ) : editing === i && canEdit ? (
                   <div className="flex flex-col gap-2">
-                    <input value={draft.title} maxLength={200} onChange={(e) => change(i, { title: e.target.value })} aria-label="Task name" className="field w-full bg-white font-semibold" />
+                    <textarea value={draft.title} maxLength={200} rows={2} onChange={(e) => change(i, { title: e.target.value.replace(/\n/g, " ") })} aria-label="Task name" className="field w-full resize-none bg-white py-2 font-semibold [field-sizing:content] leading-snug" />
                     <div className="flex flex-wrap gap-2">
                       <input type="date" value={draft.date} onChange={(e) => change(i, { date: e.target.value })} aria-label="Date" className="field grow basis-36 bg-white" />
                       <input type="time" value={draft.time} disabled={!draft.date} onChange={(e) => change(i, { time: e.target.value })} aria-label="Time" className="field grow basis-32 bg-white disabled:opacity-50" />

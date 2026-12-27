@@ -1,15 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { istNow } from "@/lib/dates/format";
+import type { RecapView } from "@/lib/recap/recap";
+import { api } from "./api";
 
 const KEY = "kaamai-recap-seen";
 
-/** On Sundays, offers the look back once. It is always in My Week too. */
+/** On Sundays, offers the look back once, if there is anything to look back on. It is always in My Week too. */
 export function RecapNudge({ now, onOpen }: { now: number; onOpen: () => void }) {
   const today = istNow(now).slice(0, 10);
   const [seen, setSeen] = useState(() => localStorage.getItem(KEY));
-  if (new Date(`${today}T00:00:00Z`).getUTCDay() !== 0 || seen === today) return null;
+  const offer = new Date(`${today}T00:00:00Z`).getUTCDay() === 0 && seen !== today;
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (offer) api<RecapView>("/api/recap", { cache: "no-store" }).then((r) => setReady(r.finished + r.stuck > 0), () => {});
+  }, [offer]);
+  if (!offer || !ready) return null;
   const hide = () => {
     localStorage.setItem(KEY, today);
     setSeen(today);
