@@ -48,6 +48,10 @@ const en = {
   // A treat for finishing a small step
   treatAsk: "What do you get after this?",
   takeTreat: (reward: string) => `You did it! Now take your treat: ${soft(reward)}.`,
+  // A task skipped for days
+  freshStart: "It's okay. A few days slipped by, and that happens to everyone. Shall we start fresh?",
+  restarted: "Fresh start it is. I'll remind you tomorrow at 9.",
+  letGo: "Okay, it's off your list. Choosing what not to do counts too.",
   // The same reason again
   again: (count: number, why: "boring" | "no_time") => `You've said ${why === "boring" ? "it's boring" : "you have no time"} ${count} times now.`,
   finishesThen: (part: PartOfDay) => `You finish most things ${part === "night" ? "at night" : `in the ${part}`}, so let's try then.`,
@@ -95,6 +99,9 @@ const hinglish: Phrases = {
   ifThen: (after, t) => `Plan pakka: ${soft(after)} ke baad, "${t}".`,
   treatAsk: "Iske baad kya milega?",
   takeTreat: (reward) => `Ho gaya! Ab apna treat lo: ${soft(reward)}.`,
+  freshStart: "Koi baat nahi. Kuch din nikal gaye, aisa sabke saath hota hai. Naye sire se shuru karein?",
+  restarted: "Theek hai, nayi shuruaat. Kal 9 baje yaad dilaungi.",
+  letGo: "Theek hai, list se hata diya. Kya nahi karna hai, yeh tay karna bhi zaroori hai.",
   again: (count, why) => `${count} baar ho gaya ki ${why === "boring" ? "yeh boring lagta hai" : "time nahi mila"}.`,
   finishesThen: (part) => `Tumhare zyada kaam ${ROMAN_PART[part]} ko poore hote hain, toh tab try karte hain.`,
   tryInstead: (failing, next) => `${ROMAN_PART[failing][0].toUpperCase()}${ROMAN_PART[failing].slice(1)} ke reminder kaam nahi kar rahe, toh ${ROMAN_PART[next]} ko try karte hain.`,
@@ -137,6 +144,9 @@ const hi: Phrases = {
   ifThen: (after, t) => `Plan पक्का: ${soft(after)} के बाद, "${t}"।`,
   treatAsk: "इसके बाद क्या मिलेगा?",
   takeTreat: (reward) => `हो गया! अब अपना treat लो: ${soft(reward)}।`,
+  freshStart: "कोई बात नहीं। कुछ दिन निकल गए, ऐसा सबके साथ होता है। नए सिरे से शुरू करें?",
+  restarted: "ठीक है, नई शुरुआत। कल 9 बजे याद दिलाऊँगी।",
+  letGo: "ठीक है, list से हटा दिया। क्या नहीं करना है, यह तय करना भी ज़रूरी है।",
   again: (count, why) => `${count} बार हो गया कि ${why === "boring" ? "यह boring लगता है" : "time नहीं मिला"}।`,
   finishesThen: (part) => `तुम्हारे ज़्यादा काम ${HINDI_PART[part]} को पूरे होते हैं, तो तब try करते हैं।`,
   tryInstead: (failing, next) => `${HINDI_PART[failing]} के reminder काम नहीं कर रहे, तो ${HINDI_PART[next]} को try करते हैं।`,

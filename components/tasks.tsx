@@ -2,7 +2,8 @@ import { formatDue, isLate, istNow } from "@/lib/dates/format";
 import { describeRepeat } from "@/lib/dates/repeat";
 import { partOfDay } from "@/lib/dates/part-of-day";
 import { QUICK_ANSWERS } from "@/lib/escalation/rules";
-import { soft } from "@/lib/language/phrases";
+import { detectLanguage } from "@/lib/language/detect";
+import { phrases, soft } from "@/lib/language/phrases";
 import type { TaskAction, TaskView } from "@/lib/runs/types";
 import { CheckIcon, PlayIcon } from "./icons";
 
@@ -19,9 +20,11 @@ type ReminderProps = {
   onAnswer?: (answer: string) => void;
   onAction: OnAction;
   onStart: OnStart;
+  /** Demo mode: jumps ahead to the fresh start. */
+  onSkipDays?: () => void;
 };
 
-export function ReminderCard({ task, faded, onAnswer, onAction, onStart }: ReminderProps) {
+export function ReminderCard({ task, faded, onAnswer, onAction, onStart, onSkipDays }: ReminderProps) {
   const label = onAnswer ? "You've been putting this off" : faded ? "Still waiting for you" : "It's time for this";
   return (
     <section className={`card p-5 transition-colors duration-700 ${faded ? "" : "bg-pink"}`}>
@@ -52,6 +55,26 @@ export function ReminderCard({ task, faded, onAnswer, onAction, onStart }: Remin
         <button onClick={() => onAction(task.id, "snooze")} className="btn flex-1">
           In 1 hour
         </button>
+      </div>
+      {onSkipDays && <button onClick={onSkipDays} className="btn btn-quiet -mb-3 mt-1 w-full">Demo: skip it for 2 days</button>}
+    </section>
+  );
+}
+
+/** A task skipped for days. No question and no blame, only ways to begin again. */
+export function FreshCard({ task, onAction, onStart }: { task: TaskView; onAction: OnAction; onStart: OnStart }) {
+  return (
+    <section className="card bg-mint p-5">
+      <p className="text-lg font-bold leading-snug">{phrases(detectLanguage(task.title)).freshStart}</p>
+      <h2 className="mt-3 text-2xl font-extrabold leading-snug [overflow-wrap:anywhere]">{task.title}</h2>
+      <button onClick={() => onStart(task.id)} className="btn btn-main mt-4 w-full">
+        <PlayIcon className="size-5" />
+        Just 5 minutes, now
+      </button>
+      <button onClick={() => onAction(task.id, "restart")} className="btn mt-2 w-full">Start fresh tomorrow at 9</button>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button onClick={() => onAction(task.id, "done")} className="btn flex-1">Already done</button>
+        <button onClick={() => onAction(task.id, "drop")} className="btn flex-1">Drop it</button>
       </div>
     </section>
   );

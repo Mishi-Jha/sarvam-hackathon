@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { levelOf, type Level } from "@/lib/escalation/level";
 import { treatLine } from "@/lib/habits/habits";
+import { detectLanguage } from "@/lib/language/detect";
 import { phrases } from "@/lib/language/phrases";
 import type { RecapView } from "@/lib/recap/recap";
 import type { DemoAction, FocusAction, FocusView, MessageAction, MessageView, PaymentAction, PaymentView, RunView, TaskAction, TaskList, TaskView } from "@/lib/runs/types";
@@ -23,7 +24,7 @@ import { RecapNudge } from "./recap-nudge";
 import { Settings } from "./settings";
 import { Face, type Mood } from "./face";
 import { Sky, skyPart } from "./sky";
-import { groupTasks, ReminderCard, TaskGroup } from "./tasks";
+import { FreshCard, groupTasks, ReminderCard, TaskGroup } from "./tasks";
 import { tourStep } from "@/lib/tour/step";
 import { TourBar } from "./tour-bar";
 import { setDemoClock, useNow } from "./use-now";
@@ -41,7 +42,7 @@ const BUSY = { listening: "Writing that down…", thinking: "Thinking…", savin
 
 /** App times are IST text such as 2026-12-26T09:00. */
 const ignoredLevel = (task: TaskView, now: number): Level =>
-  now && task.status === "pending" && task.remindAt ? levelOf(new Date(`${task.remindAt}+05:30`), new Date(now)) : "none";
+  now && task.status === "pending" && task.remindAt ? levelOf(new Date(`${task.remindAt}+05:30`), new Date(now), task.due) : "none";
 
 function headline(tasks: TaskView[] | null, failed: boolean, today: number) {
   if (failed && !tasks) return "Can't load your list";
@@ -129,9 +130,11 @@ export function KaamApp() {
   }
 
   const due = (tasks ?? []).filter((t) => ignoredLevel(t, now) !== "none");
-  // One question at a time, starting with the task that has waited longest.
-  const stuck = due
-    .filter((t) => ignoredLevel(t, now) === "grey")
+  // Skipped for days. The tour is about the first hour, so its sample never gets here.
+  const fresh = due.filter((t) => t.id !== tourTaskId && ignoredLevel(t, now) === "fresh");
+  // One question at a time, starting with the task that has waited longest. Never next to a fresh start, which drops the guilt.
+  const stuck = fresh.length ? undefined : due
+    .filter((t) => ["grey", "fresh"].includes(ignoredLevel(t, now)))
     .sort((a, b) => a.remindAt!.localeCompare(b.remindAt!))[0];
 
   // Only Today shows the question, so on other tabs the user can still add a task.
@@ -142,7 +145,7 @@ export function KaamApp() {
   const spoken = useRef(new Set<string>());
   const quiet = !recorder.recording && !busy && !run && !focus && tab !== "week";
   useEffect(() => {
-    const key = (t: TaskView) => `${t.id} ${t.remindAt} ${t === stuck ? "stuck" : ""}`;
+    const key = (t: TaskView) => `${t.id} ${t.remindAt} ${t === stuck ? "stuck" : fresh.includes(t) ? "fresh" : ""}`;
     const isNew = (t: TaskView) => !spoken.current.has(key(t));
     const next = !quiet ? undefined : stuck && isNew(stuck) ? stuck : due.find(isNew);
     if (!next) return;
@@ -229,6 +232,17 @@ export function KaamApp() {
     void recorder.start((audio) => void hear(audio), setError);
   }
 
+  /** Five minutes on a task skipped for days. It stops being late first, so tomorrow is a normal day. */
+  async function startFresh(id: string) {
+    voice.unlock();
+    try {
+      await api(`/api/tasks/${id}`, json("PATCH", { action: "restart" }));
+      await startTogether(id);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   /** Reminds the user to take the treat they picked, once the task is done. */
   function offerTreat(id: string) {
     const task = tasks?.find((t) => t.id === id);
@@ -249,6 +263,11 @@ export function KaamApp() {
       }
       await loadTasks();
       if (action === "done") offerTreat(id);
+      const say = phrases(detectLanguage(tasks?.find((t) => t.id === id)?.title ?? ""));
+      if (action === "restart" || action === "drop") {
+        setSaid(null);
+        setRun({ id, status: "done", reply: action === "restart" ? say.restarted : say.letGo });
+      }
     } catch (e) {
       setError((e as Error).message);
     }
@@ -423,10 +442,10 @@ export function KaamApp() {
   const step = tourStep(sample, sample ? ignoredLevel(sample, now) : "none");
   // The heading and Ishita's face change when the app goes grey, and at each step of the tour. Bring them into view.
   const scroller = useRef<HTMLDivElement>(null);
-  const stuckId = stuck?.id;
+  const heading = stuck ? `stuck ${stuck.id}` : fresh.length ? `fresh ${fresh[0].id}` : "";
   useEffect(() => {
-    if (tourTaskId || stuckId) scroller.current?.scrollTo({ top: 0 });
-  }, [tourTaskId, step, stuckId]);
+    if (tourTaskId || heading) scroller.current?.scrollTo({ top: 0 });
+  }, [tourTaskId, step, heading]);
   function nextTourStep() {
     if (step === "over") return void changeTour("end");
     if (tab !== "today") setTab("today");
@@ -437,7 +456,8 @@ export function KaamApp() {
     }
     if (step === "stuck") void say("darr lag raha hai, sir gussa ho jayenge", true);
   }
-  const reminders = [...due].sort((a, b) => Number(b === stuck) - Number(a === stuck)).map((t) => (
+  const inOrder = [...due].sort((a, b) => Number(b === stuck || fresh.includes(b)) - Number(a === stuck || fresh.includes(a)));
+  const reminders = inOrder.map((t) => fresh.includes(t) ? <FreshCard key={t.id} task={t} onAction={onAction} onStart={(id) => void startFresh(id)} /> : (
     <ReminderCard
       key={t.id}
       task={t}
@@ -445,13 +465,14 @@ export function KaamApp() {
       onAnswer={t === stuck && !talking ? (answer) => void say(answer) : undefined}
       onAction={onAction}
       onStart={onStart}
+      onSkipDays={demo && !tourTaskId && t === stuck && !talking ? () => changeDemo("days") : undefined}
     />
   ));
   const paymentCard = (p: PaymentView) => <PaymentCard key={p.id} payment={p} onAction={(action) => void settle(p, action)} />;
   // Just approved, so it is shown in the open conversation and not twice.
   const isFresh = (item: { runId: string }) => run?.status === "done" && !busy && item.runId === run.id;
   const messageCard = (m: MessageView) => <MessageCard key={m.id} message={m} onAction={(action) => void tell(m, action)} />;
-  const fresh = [...payments.filter(isFresh).map(paymentCard), ...messages.filter(isFresh).map(messageCard)];
+  const justMade = [...payments.filter(isFresh).map(paymentCard), ...messages.filter(isFresh).map(messageCard)];
   const unsettled = [
     ...payments.filter((p) => !isFresh(p)).map(paymentCard),
     ...messages.filter((m) => !isFresh(m)).map(messageCard),
@@ -512,7 +533,7 @@ export function KaamApp() {
       {tourTaskId ? (
         <TourBar
           step={step}
-          answering={busy === "thinking" || busy === "saving" ? busy : deciding ? "plan" : step === "over" && fresh.length ? "message" : null}
+          answering={busy === "thinking" || busy === "saving" ? busy : deciding ? "plan" : step === "over" && justMade.length ? "message" : null}
           busy={busy !== null}
           onNext={nextTourStep}
           onEnd={() => void changeTour("end")}
@@ -525,7 +546,7 @@ export function KaamApp() {
           <>
             <Sky
               {...sky}
-              title={stuck ? "What's stopping you?" : title}
+              title={stuck ? "What's stopping you?" : fresh.length ? "A fresh start?" : title}
               progress={stuck ? undefined : { done: groups.done.length, total: groups.done.length + groups.today.length }}
             />
             <main className={`${page} gap-6`}>
@@ -624,7 +645,7 @@ export function KaamApp() {
               Start now, together
             </button>
           )}
-          {fresh.length > 0 && <div className="flex flex-col gap-3 pb-3">{fresh}</div>}
+          {justMade.length > 0 && <div className="flex flex-col gap-3 pb-3">{justMade}</div>}
           {!busy && run?.status === "needs_answer" && (
             <div className="pb-3">
               <p className="whitespace-pre-line text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{run.question.text}</p>

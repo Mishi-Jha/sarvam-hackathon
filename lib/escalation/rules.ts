@@ -9,6 +9,8 @@ export const TIMING = {
   fadeAfter: 30,
   /** Level 2: the whole app goes grey and Ishita asks what is in the way. */
   greyAfter: 60,
+  /** Skipped for this long: no grey and no question. Ishita offers a fresh start. */
+  freshAfter: 2 * 24 * 60,
 };
 
 export const askWhatIsBlocking = (title: string) => `You've been putting this off: ${title}. What's stopping you?`;

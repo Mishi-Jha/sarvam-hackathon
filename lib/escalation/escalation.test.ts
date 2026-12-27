@@ -9,9 +9,14 @@ const task = { id: "a", title: "Report likhna" };
 const at = (minutesAgo: number) => new Date(NOW.getTime() - minutesAgo * 60_000);
 
 describe("levelOf", () => {
-  it.each([[-1, "none"], [0, "due"], [29, "due"], [30, "faded"], [59, "faded"], [60, "grey"], [5000, "grey"]] as const)(
+  it.each([[-1, "none"], [0, "due"], [29, "due"], [30, "faded"], [59, "faded"], [60, "grey"], [2879, "grey"], [2880, "fresh"]] as const)(
     "%i minutes ignored is %s", (minutes, level) => expect(levelOf(at(minutes), NOW)).toBe(level),
   );
+  it("offers a fresh start on a task that is days late, even with a new reminder", () => {
+    expect(levelOf(at(1), NOW, "2026-12-24T18:00")).toBe("fresh");
+    expect(levelOf(at(1), NOW, "2026-12-25")).toBe("due");
+    expect(levelOf(at(-1), NOW, "2026-12-20")).toBe("none");
+  });
   it("never escalates a task with no reminder", () => expect(levelOf(null, NOW)).toBe("none"));
 });
 

@@ -124,7 +124,7 @@ export async function startPhotoRun(sessionId: string, photo: Blob): Promise<Run
 /** Starts a run from the user's answer to "what's stopping you?". */
 export async function startBlockerRun(sessionId: string, taskId: string, input: string): Promise<RunView> {
   const task = await db().task.findFirst({ where: { id: taskId, sessionId, status: "pending" } });
-  if (!task || levelOf(task.remindAt, await sessionNow(sessionId)) !== "grey") {
+  if (!task || !["grey", "fresh"].includes(levelOf(task.remindAt, await sessionNow(sessionId)))) {
     throw new RunError(409, "That task isn't waiting for an answer.");
   }
   await checkLimits(sessionId);

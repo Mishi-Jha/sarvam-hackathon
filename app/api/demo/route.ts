@@ -6,8 +6,9 @@ import { RunError } from "@/lib/runs/errors";
 import { handle } from "@/lib/runs/http";
 import { ensureSession } from "@/lib/session";
 
-const body = z.strictObject({ action: z.enum(["on", "off", "skip", "next"]) });
+const body = z.strictObject({ action: z.enum(["on", "off", "skip", "next", "days"]) });
 const SKIP_MINUTES = 30;
+const DAYS_MINUTES = 2 * 24 * 60;
 
 /** Demo mode moves only this session's clock. Reminders that become due are also sent as notifications. */
 export function PATCH(request: Request) {
@@ -18,7 +19,7 @@ export function PATCH(request: Request) {
       return { ok: true };
     }
 
-    let minutes = SKIP_MINUTES;
+    let minutes = action === "days" ? DAYS_MINUTES : SKIP_MINUTES;
     if (action === "next") {
       const now = await sessionNow(id);
       const task = await db().task.findFirst({

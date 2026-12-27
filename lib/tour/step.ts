@@ -8,5 +8,5 @@ export function tourStep(task: TaskView | undefined, level: Level): TourStep {
   // Its reminder starts at the due time, and moves only once the user has done something about it.
   if (!task || task.status === "done" || task.remindAt !== task.due) return "over";
   if (level === "none") return "planned";
-  return level === "grey" ? "stuck" : "due";
+  return level === "grey" || level === "fresh" ? "stuck" : "due";
 }

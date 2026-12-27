@@ -1,6 +1,6 @@
 import "server-only";
 import { dueFromDb, dueToDb } from "@/lib/dates/due";
-import { reminderFor } from "@/lib/dates/reminder";
+import { reminderFor, reminderTomorrow } from "@/lib/dates/reminder";
 import { nextAfter, parseRepeat } from "@/lib/dates/repeat";
 import type { db } from "@/lib/db";
 
@@ -19,6 +19,16 @@ export async function finishTask(tx: Tx, sessionId: string, id: string, now: Dat
     // repeatOf is unique, so finishing the same task twice cannot add two.
     skipDuplicates: true,
   });
+  return true;
+}
+
+/** A task skipped for days starts again tomorrow, so it is no longer late. */
+export async function restartTask(tx: Tx, sessionId: string, id: string, now: Date): Promise<boolean> {
+  const task = await tx.task.findFirst({ where: { id, sessionId, status: "pending" } });
+  if (!task) return false;
+  const at = reminderTomorrow(now);
+  const due = task.dueAt && (task.dueHasTime ? at : at.slice(0, 10));
+  await tx.task.update({ where: { id }, data: { ...(due ? dueToDb(due) : {}), remindAt: dueToDb(at).dueAt } });
   return true;
 }
 

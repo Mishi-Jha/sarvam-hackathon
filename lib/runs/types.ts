@@ -53,5 +53,5 @@ export type FocusAction = "done" | "more" | "stop";
 /** demoMinutes is how far the demo clock is ahead, or null when demo mode is off. */
 export type TaskList = { tasks: TaskView[]; payments: PaymentView[]; messages: MessageView[]; focus: FocusView | null; demoMinutes: number | null; /** The sample task, during the tour. */ tourTaskId: string | null };
 
-export type TaskAction = "done" | "undo" | "snooze";
-export type DemoAction = "on" | "off" | "skip" | "next";
+export type TaskAction = "done" | "undo" | "snooze" | "restart" | "drop";
+export type DemoAction = "on" | "off" | "skip" | "next" | "days";

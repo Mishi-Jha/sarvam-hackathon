@@ -4,6 +4,8 @@ import { after } from "next/server";
 import { z } from "zod";
 import { sessionNow } from "@/lib/clock";
 import { db } from "@/lib/db";
+import { dueFromDb } from "@/lib/dates/due";
+import { levelOf } from "@/lib/escalation/level";
 import { TIMING } from "@/lib/escalation/rules";
 import { soft } from "@/lib/language/phrases";
 import { notify, type Note } from "./send";
@@ -53,6 +55,7 @@ export async function deliver(reminder: Reminder): Promise<void> {
   const early = showAt(reminder) - (await sessionNow(task.sessionId)).getTime();
   if (early > MINUTE_MS) return enqueue(reminder, early);
 
+  const fresh = levelOf(task.remindAt, await sessionNow(task.sessionId), task.dueAt && dueFromDb(task.dueAt, task.dueHasTime)) === "fresh";
   const key = `${kind} ${reminder.remindAt}`;
   const { count } = await db().task.updateMany({
     where: { id: taskId, OR: [{ notified: null }, { notified: { not: key } }] },
@@ -60,13 +63,13 @@ export async function deliver(reminder: Reminder): Promise<void> {
   });
   if (!count) return;
   try {
-    await notify(task.sessionId, { ...words(task.title, kind, task.after), taskId });
+    await notify(task.sessionId, { ...(fresh ? { title: task.title, body: "A few days slipped by, and that's okay. Shall we start fresh?" } : words(task.title, kind, task.after)), taskId });
   } catch (error) {
     // Not shown after all, so the queue's next attempt may try again.
     await db().task.updateMany({ where: { id: taskId, notified: key }, data: { notified: task.notified } });
     throw error;
   }
-  if (kind === "due") await enqueue({ ...reminder, kind: "stuck" }, showAt({ ...reminder, kind: "stuck" }) - showAt(reminder));
+  if (kind === "due" && !fresh) await enqueue({ ...reminder, kind: "stuck" }, showAt({ ...reminder, kind: "stuck" }) - showAt(reminder));
 }
 
 /** Demo mode moves the clock, which the queue cannot know, so what became due is shown right away. */
