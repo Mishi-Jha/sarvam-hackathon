@@ -145,7 +145,8 @@ photo -> Sarvam Vision -> readPage -> the same approve and act steps
 - [lib/agent/graph.ts](lib/agent/graph.ts) is a LangGraph.js graph. Both pauses are LangGraph interrupts saved
   in Postgres, so a plan survives a server restart.
 - [lib/agent/plan.ts](lib/agent/plan.ts) matches "bijli wala kaam" to a real task, and writes the questions.
-- [lib/escalation/diagnose.ts](lib/escalation/diagnose.ts) asks the model only for the reason and a small step.
+- [lib/escalation/diagnose.ts](lib/escalation/diagnose.ts) asks the model only for the reason, a small step
+  and, if it helps, a message.
   [lib/escalation/propose.ts](lib/escalation/propose.ts) turns that into a plan using the rules, in code.
 - [lib/runs/service.ts](lib/runs/service.ts) starts and resumes runs. Each run is claimed once, so a double tap
   cannot save tasks twice. Every run and tool result is logged in Postgres.
@@ -159,11 +160,12 @@ photo -> Sarvam Vision -> readPage -> the same approve and act steps
   works out which, and [lib/language/phrases.ts](lib/language/phrases.ts) holds the lines the app writes itself. Buttons,
   reminders and My Week are in English, and Settings picks whether those are spoken in English or Hindi.
 - Recordings are sent to Sarvam and not stored. The speech routes only read out saved replies, so nobody can
-  use them as a free voice API.
+  use them as a free voice API. Lines that never change play a recording made once with Bulbul: [lib/voice/saved.ts](lib/voice/saved.ts).
 - Photos are made smaller in the browser, which also removes hidden data such as the location. KaamAI doesn't store
   them, but Sarvam may keep them for up to 45 days, and the app says so before the first one.
 - There are no accounts. Each browser gets a random session id in an httpOnly cookie, and daily limits on model,
-  voice and photo calls protect the shared credits.
+  voice and photo calls protect the shared credits. If a limit is reached during the tour, it goes on in text with a
+  saved example answer, and says so.
 
 Stack: Next.js, TypeScript, Tailwind, Postgres, Prisma, LangGraph.js.
 
@@ -183,6 +185,7 @@ npm run dev
 |---|---|
 | `npm run eval` | Tool and date accuracy on [evals/hinglish.json](evals/hinglish.json). See [evals/README.md](evals/README.md) |
 | `npm test` | Unit tests |
+| `npm run voice:save` | Records any fixed line that has no recording yet, using Sarvam credits |
 | `npm run typecheck`, `npm run lint` | Static checks |
 
 ## Deploy
