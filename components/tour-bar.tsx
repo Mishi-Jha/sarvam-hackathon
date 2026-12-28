@@ -1,3 +1,4 @@
+import { EXAMPLE_NOTICE, VOICE_NOTICE } from "@/lib/tour/sample";
 import type { TourStep } from "@/lib/tour/step";
 import { CloseIcon } from "./icons";
 
@@ -13,7 +14,9 @@ const ORDER: TourStep[] = ["planned", "due", "stuck", "over"];
 type Props = {
   step: TourStep;
   /** Replaces the step's own text while her answer is on screen. */
-  answering: "thinking" | "saving" | "plan" | "message" | null;
+  answering: "thinking" | "saving" | "plan" | "example" | "message" | null;
+  /** Her last reply was silent because of the daily limit. */
+  voiceLimited: boolean;
   busy: boolean;
   onNext: () => void;
   onEnd: () => void;
@@ -23,11 +26,12 @@ const ANSWERING = {
   thinking: "Sarvam 105B is working out what kind of stuck this is…",
   saving: "Saving…",
   plan: "She drafted the message you were avoiding. Read it below, then approve it.",
+  example: EXAMPLE_NOTICE,
   message: "The colour is back. In real life you'd send it now, from your own app.",
 };
 
 /** The guide on top of the real app. Everything under it is live, not a recording. */
-export function TourBar({ step, answering, busy, onNext, onEnd }: Props) {
+export function TourBar({ step, answering, voiceLimited, busy, onNext, onEnd }: Props) {
   const { text, button } = STEPS[step];
   const waiting = answering !== null && answering !== "message";
   return (
@@ -36,6 +40,7 @@ export function TourBar({ step, answering, busy, onNext, onEnd }: Props) {
         <div aria-live="polite" className="min-w-0 flex-1">
           <p className="text-[0.8125rem] font-bold text-sun">How it works, {ORDER.indexOf(step) + 1} of {ORDER.length}</p>
           <p className="font-semibold leading-snug">{answering ? ANSWERING[answering] : text}</p>
+          {voiceLimited && <p className="mt-1 text-[0.9375rem] leading-snug">{VOICE_NOTICE}</p>}
         </div>
         <button onClick={onEnd} aria-label="End the tour" className="-mr-2 -mt-1 grid size-11 shrink-0 place-items-center"><CloseIcon className="size-5" /></button>
       </div>

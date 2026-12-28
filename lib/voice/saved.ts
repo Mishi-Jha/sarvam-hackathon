@@ -5,7 +5,7 @@ import { LANGUAGES, type Language } from "@/lib/language/detect";
 import { phrases } from "@/lib/language/phrases";
 import { recapOf, spokenRecap } from "@/lib/recap/recap";
 import type { VoiceLanguage } from "@/lib/sarvam/speech";
-import { TOUR_TASK } from "@/lib/tour/sample";
+import { sampleAnswer, TOUR_TASK } from "@/lib/tour/sample";
 
 type Line = { text: string; written: Language };
 
@@ -17,7 +17,7 @@ export const FIXED_LINES: Line[] = [
   { text: spokenRecap(recapOf({ finished: 0, stuck: [], sessions: [] })), written: "en" },
   ...LANGUAGES.flatMap((written) => {
     const say = phrases(written);
-    return [say.fallback, say.tellMore, say.tangled, say.notOpen, say.whyAgain, say.stillImportant, say.noTasks, say.whichTask, say.whoToPay]
+    return [say.fallback, say.tellMore, say.tangled, say.notOpen, say.whyAgain, say.stillImportant, say.noTasks, say.whichTask, say.whoToPay, `${sampleAnswer(written).message} ${say.look}`]
       .map((text): Line => ({ text, written }));
   }),
 ];

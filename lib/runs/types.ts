@@ -23,7 +23,7 @@ export type PlanItemView = {
 
 export type RunView =
   | { id: string; status: "needs_answer"; question: { text: string; options: string[]; addContact?: string } }
-  | { id: string; status: "needs_approval"; plan: PlanItemView[]; message: string | null; /** "Does this look right?" in the user's language. */ ask: string }
+  | { id: string; status: "needs_approval"; plan: PlanItemView[]; message: string | null; /** "Does this look right?" in the user's language. */ ask: string; /** True for the tour's ready answer, used when the daily limit is reached. */ example?: boolean }
   | { id: string; status: "done"; reply: string; /** A small step that was just saved, to start right away. */ startTaskId?: string };
 
 export type TaskView = { id: string; title: string; status: "pending" | "done"; due: string | null; remindAt: string | null; repeat: string | null; /** The treat for finishing it. */ reward: string | null; /** What the user does right before it. */ after: string | null };

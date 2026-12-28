@@ -16,6 +16,7 @@ import { planFromPage } from "@/lib/photo/plan";
 import { chatWithTools } from "@/lib/sarvam/chat";
 import { formatRupees } from "@/lib/upi/upi";
 import { registry } from "@/lib/tools/registry";
+import { sampleAnswer } from "@/lib/tour/sample";
 import { buildPlan, type PlanItem, type Question } from "./plan";
 import { understand, type Turn } from "./understand";
 
@@ -29,6 +30,8 @@ const State = Annotation.Root({
   language: Annotation<Language>({ reducer: (_, b) => b, default: () => "en" }),
   /** The ignored task, when this run is about what is stopping the user. */
   blockedTaskId: Annotation<string | null>({ reducer: (_, b) => b, default: () => null }),
+  /** Use the tour's ready answer instead of the model, because the daily limit is reached. */
+  example: Annotation<boolean>({ reducer: (_, b) => b, default: () => false }),
   /** What was read from a photo, when this run started from one. */
   page: Annotation<Page | null>({ reducer: (_, b) => b, default: () => null }),
   /** Said above the plan. */
@@ -101,7 +104,7 @@ async function diagnoseNode(state: S): Promise<Partial<S>> {
   });
   if (!task) return { reply: phrases(state.language).notOpen };
 
-  const result = await diagnose(task.title, state.turns, async (...request) => {
+  const result = state.example ? sampleAnswer(state.language) : await diagnose(task.title, state.turns, async (...request) => {
     await countCall(state);
     return chatWithTools(...request);
   }, state.language);

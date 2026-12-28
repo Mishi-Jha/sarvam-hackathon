@@ -69,7 +69,7 @@ async function advance(runId: string, input: Parameters<ReturnType<typeof agentG
         treatAsk: state.blockedTaskId && tool === "create_task" ? say.treatAsk : null,
         afterAsk: i === moment ? say.afterAsk(title) : null,
       }));
-      return { id: runId, status: "needs_approval", plan, message: pause.message, ask: say.look };
+      return { id: runId, status: "needs_approval", plan, message: pause.message, ask: say.look, example: state.example };
     }
     const reply = state.reply ?? say.done;
     // An approved plan keeps its items; a rejected one is emptied.
@@ -127,11 +127,19 @@ export async function startBlockerRun(sessionId: string, taskId: string, input: 
   if (!task || !["grey", "fresh"].includes(levelOf(task.remindAt, await sessionNow(sessionId)))) {
     throw new RunError(409, "That task isn't waiting for an answer.");
   }
-  await checkLimits(sessionId);
+  let example = false;
+  try {
+    await checkLimits(sessionId);
+  } catch (error) {
+    // The tour goes on with a ready answer. Any other task has to wait for the limit.
+    const { tourTaskId } = await db().session.findUniqueOrThrow({ where: { id: sessionId }, select: { tourTaskId: true } });
+    if (!(error instanceof RunError) || taskId !== tourTaskId) throw error;
+    example = true;
+  }
   const run = await db().agentRun.create({ data: { sessionId, input, blockedTaskId: taskId, ignoredAt: task.remindAt } });
   // The tappable answers are in English, so the task's own words say more about the user.
   const language = detectLanguage(QUICK_ANSWERS.includes(input) ? task.title : input);
-  return advance(run.id, { runId: run.id, sessionId, blockedTaskId: taskId, language, turns: [{ role: "user", content: input }] });
+  return advance(run.id, { runId: run.id, sessionId, blockedTaskId: taskId, language, example, turns: [{ role: "user", content: input }] });
 }
 
 export async function resumeRun(

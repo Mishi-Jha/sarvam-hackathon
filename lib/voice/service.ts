@@ -6,14 +6,18 @@ import { DAY_MS, limit } from "@/lib/runs/limits";
 import { speak, transcribe, VOICE_LANGUAGES, type VoiceLanguage } from "@/lib/sarvam/speech";
 import { savedVoice } from "./saved";
 
-/** Checks the daily limits, then counts this call. */
-async function spend(sessionId: string, kind: "listen" | "speak") {
+export async function voiceLimitReached(sessionId: string): Promise<boolean> {
   const createdAt = { gte: new Date(Date.now() - DAY_MS) };
   const [mine, everyone] = await Promise.all([
     db().voiceCall.count({ where: { sessionId, createdAt } }),
     db().voiceCall.count({ where: { createdAt } }),
   ]);
-  if (mine >= limit("SESSION_DAILY_VOICE_CALLS", 60) || everyone >= limit("GLOBAL_DAILY_VOICE_CALLS", 300)) {
+  return mine >= limit("SESSION_DAILY_VOICE_CALLS", 60) || everyone >= limit("GLOBAL_DAILY_VOICE_CALLS", 300);
+}
+
+/** Checks the daily limits, then counts this call. */
+async function spend(sessionId: string, kind: "listen" | "speak") {
+  if (await voiceLimitReached(sessionId)) {
     throw new RunError(429, "You've reached today's voice limit. You can still type.");
   }
   await db().voiceCall.create({ data: { sessionId, kind } });

@@ -544,7 +544,8 @@ export function KaamApp() {
       {tourTaskId ? (
         <TourBar
           step={step}
-          answering={busy === "thinking" || busy === "saving" ? busy : deciding ? "plan" : step === "over" && justMade.length ? "message" : null}
+          answering={busy === "thinking" || busy === "saving" ? busy : deciding ? (run.example ? "example" : "plan") : step === "over" && justMade.length ? "message" : null}
+          voiceLimited={voice.limited}
           busy={busy !== null || moving}
           onNext={() => void nextTourStep()}
           onEnd={() => void changeTour("end")}
