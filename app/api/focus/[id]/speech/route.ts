@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { FOCUS_LINES, FOCUS_PARTS } from "@/lib/focus/session";
+import { FOCUS_LINES, FOCUS_PARTS, spokenFocus } from "@/lib/focus/session";
 import { RunError } from "@/lib/runs/errors";
 import { respond } from "@/lib/runs/http";
 import { currentSession } from "@/lib/session";
@@ -16,7 +16,6 @@ export function GET(request: Request, { params }: { params: Promise<{ id: string
       ? await db().focusSession.findFirst({ where: { id: id.data, sessionId, outcome: null } })
       : null;
     if (!focus) throw new RunError(404, "There is nothing to say.");
-    const { title, line } = FOCUS_LINES[part.data!];
-    return say(focus.sessionId, `${title.replace(/!$/, "")}. ${line}`, languageOf(request));
+    return say(focus.sessionId, spokenFocus(FOCUS_LINES[part.data!]), languageOf(request));
   });
 }

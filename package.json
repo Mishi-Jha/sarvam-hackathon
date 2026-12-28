@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "eval": "tsx --conditions=react-server evals/run.ts",
+    "voice:save": "tsx --conditions=react-server scripts/save-voice.ts",
     "db:up": "docker compose up -d --wait",
     "postinstall": "prisma generate",
     "db:setup": "prisma migrate deploy && tsx --conditions=react-server scripts/setup-checkpointer.ts"

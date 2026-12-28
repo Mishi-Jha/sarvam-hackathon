@@ -14,6 +14,9 @@ export const FOCUS_LINES: Record<FocusPart, { title: string; line: string }> = {
   end: { title: "That's five minutes!", line: "You showed up, and that counts. How did it go?" },
 };
 
+/** The title and line as one spoken text. */
+export const spokenFocus = ({ title, line }: { title: string; line: string }) => `${title.replace(/!$/, "")}. ${line}`;
+
 /** Time left as 4:59. */
 export function timeLeft(elapsedMs: number): string {
   const seconds = Math.ceil(Math.max(0, FOCUS_MS - elapsedMs) / 1000);

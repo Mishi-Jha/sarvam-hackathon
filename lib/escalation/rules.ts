@@ -13,6 +13,7 @@ export const TIMING = {
   freshAfter: 2 * 24 * 60,
 };
 
+export const itsTimeFor = (title: string) => `Hey, it's time for: ${title}. Shall we start now?`;
 export const askWhatIsBlocking = (title: string) => `You've been putting this off: ${title}. What's stopping you?`;
 
 /** Answers the user can tap instead of speaking. */

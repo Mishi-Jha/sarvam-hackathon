@@ -3,8 +3,8 @@ import { dueToDb } from "@/lib/dates/due";
 import { istNow } from "@/lib/dates/format";
 import { db } from "@/lib/db";
 import { RunError } from "@/lib/runs/errors";
+import { TOUR_TASK } from "./sample";
 
-const SAMPLE = "Submit my assignment to Sharma sir";
 const DAY_MS = 24 * 60 * 60_000;
 
 /** Adds a sample task for tomorrow and turns demo mode on. Only on an empty list, because the clock moves for every task. */
@@ -13,7 +13,7 @@ export async function startTour(sessionId: string): Promise<void> {
   if (await db().task.count({ where: { sessionId, status: "pending" } })) throw new RunError(409, "The tour needs an empty list. Your tasks are safe.");
   const due = dueToDb(`${istNow(Date.now() + DAY_MS).slice(0, 10)}T10:00`);
   await db().$transaction(async (tx) => {
-    const task = await tx.task.create({ data: { sessionId, title: SAMPLE, ...due, remindAt: due.dueAt } });
+    const task = await tx.task.create({ data: { sessionId, title: TOUR_TASK, ...due, remindAt: due.dueAt } });
     await tx.session.update({ where: { id: sessionId }, data: { tourTaskId: task.id, demoMinutes: 0 } });
   });
 }

@@ -3,7 +3,7 @@ import { sessionNow } from "@/lib/clock";
 import { dueFromDb } from "@/lib/dates/due";
 import { db } from "@/lib/db";
 import { levelOf } from "@/lib/escalation/level";
-import { askWhatIsBlocking } from "@/lib/escalation/rules";
+import { askWhatIsBlocking, itsTimeFor } from "@/lib/escalation/rules";
 import { treatLine } from "@/lib/habits/habits";
 import { detectLanguage } from "@/lib/language/detect";
 import { phrases, soft } from "@/lib/language/phrases";
@@ -38,7 +38,7 @@ export function GET(request: Request, { params }: { params: Promise<{ id: string
     const text =
       level === "grey"
         ? askWhatIsBlocking(task.title)
-        : `Hey, ${task.after ? `your plan was right after ${soft(task.after)}` : "it's time for"}: ${task.title}. Shall we start now?`;
+        : task.after ? `Hey, your plan was right after ${soft(task.after)}: ${task.title}. Shall we start now?` : itsTimeFor(task.title);
     return say(task.sessionId, text, languageOf(request));
   });
 }
